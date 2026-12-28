@@ -1,0 +1,65 @@
+@startuml
+!include seq.iuml
+actor "Agent" as Ag
+actor "Inspecteur" as In
+participant ":EcranAccueil" as EA
+participant ":ServiceAccueil" as SA
+participant ":EcranControle" as EC
+participant ":ServiceControle" as SC
+participant ":AppareilMesure" as AM
+participant "d :Dossier" as D
+participant ":ProcesVerbal" as PV
+participant ":VehiculeDao" as VD
+participant ":DossierDao" as DD
+Ag -> EA ++ : rechercher()
+EA -> SA ++ : rechercherVehicule(saisie)
+SA -> VD ++ : trouver(immatriculation)
+return Optional<Vehicule>
+return vehicule
+return fiche du véhicule
+Ag -> EA ++ : ouvrirDossier(immat, bouton)
+EA -> SA ++ : ouvrirDossier(immatriculation, inspecteurId, piste)
+SA -> VD ++ : verrouiller(immatriculation)
+return vehicule
+SA -> DD ++ : dossierActif(immatriculation)
+return aucun
+SA -> D ** : ouvrir(numero, vehicule, inspecteur, piste, quand)
+D -> PV ** : ProcesVerbal(dossier, rang)
+SA -> DD ++ : inserer(dossier)
+deactivate DD
+return d
+return dossier n° 40 ouvert
+loop pour chaque point restant
+  alt point visuel
+    In -> EC ++ : saisir()
+    EC -> SC ++ : saisirResultat(numero, point, gravite, observation)
+  else point mesurable
+    In -> EC : relever()
+    EC -> SC : releverMesure(numero, point, appareilId, suivi)
+    SC -> AM ++ : estEtalonne()
+    return vrai
+    SC -> AM ++ : lancerMesure(suivi)
+    AM --> EC : progression, hors du fil de l'interface
+deactivate AM
+    SC -> AM ++ : lireValeur()
+    return valeur
+  end
+  SC -> DD ++ : verrouiller(numero)
+  return d
+  SC -> D ++ : enregistrer(point, constat, auteur, appareil, quand)
+  D -> PV ++ : ajouterLigne(point, constat, inspecteur, appareil, quand)
+  return ligne
+  return ligne
+  SC -> DD ++ : insererLigne(pv, ligne)
+deactivate DD
+  SC -> DD ++ : mettreAJour(dossier)
+deactivate DD
+  return d (en cours)
+  return points mis à jour
+end
+In -> EC ++ : cloturer()
+EC -> SC ++ : cloturer(numero)
+ref over SC, D, PV, VD, DD : Clôturer un dossier (figure 9)
+return d (clôturé)
+return verdict affiché
+@enduml

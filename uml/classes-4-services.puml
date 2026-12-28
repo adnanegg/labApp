@@ -1,0 +1,115 @@
+@startuml
+!include style.iuml
+skinparam nodesep 18
+skinparam ranksep 34
+package "ihm" {
+class EcranAccueil {
+  +actualiser()
+  -ouvrirDossier(immat : String, bouton : Button)
+  -rechercher()
+  -annuler()
+}
+
+class EcranControle {
+  +actualiser()
+  -saisir()
+  -interrompre()
+  -relever()
+  -cloturer()
+  -abandonner()
+}
+
+class EcranDirection {
+  +actualiser()
+  -ajouterAppareil()
+  -habiliter()
+  -ajouterInspecteur()
+  -etalonner()
+}
+
+}
+package "service" {
+class ServiceAccueil {
+  +enregistrerVehicule(categorie : String, donnees : DonneesVehicule) : Vehicule
+  +rechercherVehicule(saisie : String) : Vehicule
+  {method} +actualiserVehicule(immatriculation : String, couleur : String,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>proprietaire : String) : Vehicule
+  {method} +ouvrirDossier(immatriculation : String, inspecteurId : int,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>piste : Piste) : Dossier
+  +annulerDossier(numero : long, motif : String)
+  +inspecteurs() : List<Inspecteur>
+  +pistes() : List<Piste>
+}
+
+class ServiceControle {
+  {method} +saisirResultat(numero : long, point : PointControle, gravite : Gravite,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>observation : String) : Dossier
+  {method} +releverMesure(numero : long, point : PointControle, appareilId : int,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>suivi : SuiviMesure) : Dossier
+  +appareilsPour(point : PointControle) : List<Appareil>
+  +cloturer(numero : long) : Dossier
+  +abandonner(numero : long, motif : String) : Dossier
+}
+
+class ServiceDirection {
+  {method} +ajouterAppareil(numeroSerie : String, designation : String,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>codePilote : String, finEtalonnage : LocalDate)
+  {method} +habiliter(inspecteurId : int, appareil : Appareil, obtention : LocalDate,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>expiration : LocalDate)
+  +retirerHabilitation(h : Habilitation)
+  +retirerInspecteur(i : Inspecteur)
+  +retirerAppareil(a : Appareil)
+  +rouvrir(numero : long, inspecteurId : int) : Dossier
+  {method} +ajouterInspecteur(identifiant : String, motDePasse : String, nom : String,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>prenom : String)
+  +majEtalonnage(a : Appareil, fin : LocalDate)
+  +contreVisitesEnAttente() : List<ResumeDossier>
+  +releveMensuel(mois : YearMonth) : ReleveMensuel
+  +reaffecter(numero : long, inspecteurId : int) : Dossier
+  +appareils() : List<Appareil>
+  +journal(nature : Nature) : List<Entree>
+  +inspecteurs() : List<Inspecteur>
+}
+
+class ServiceConsultation {
+  +duJour() : JourneeDossiers
+  +historique(immatriculation : String) : List<ResumeDossier>
+  +dossier(numero : long) : Dossier
+  +imprimer(document : Imprimable) : Path
+  +documents(numero : long) : List<Imprimable>
+}
+
+abstract class ServiceProtege {
+  #horloge : Clock
+  ~ServiceProtege(utilisateur : Utilisateur, journal : Journal, horloge : Clock)
+  #maintenant() : LocalDateTime
+  #proteger(operation : String, roles : List<Role>, travail : Supplier<T>) : T
+  #tracer(operation : String, detail : String)
+  #aujourdhui() : LocalDate
+}
+
+class Journal {
+  +echec(utilisateur : String, operation : String, e : Throwable)
+  +close()
+  +dernieres(nature : Nature) : List<Entree>
+  +action(utilisateur : String, operation : String, detail : String)
+}
+
+}
+EcranAccueil --> "1" ServiceAccueil
+EcranControle --> "1" ServiceControle
+EcranDirection --> "1" ServiceDirection
+EcranAccueil ..> ServiceConsultation
+EcranControle ..> ServiceConsultation
+EcranDirection ..> ServiceConsultation
+ServiceAccueil --|> ServiceProtege
+ServiceControle --|> ServiceProtege
+ServiceDirection --|> ServiceProtege
+ServiceConsultation --|> ServiceProtege
+ServiceProtege -right-> "1" Journal : <U+002D>journal
+class "persistance" as Pers <<package>> {
+  (figure 6)
+}
+Journal ..> Pers
+ServiceProtege ..> Pers
+@enduml

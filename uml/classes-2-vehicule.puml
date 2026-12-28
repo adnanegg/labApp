@@ -1,0 +1,111 @@
+@startuml
+!include style.iuml
+skinparam nodesep 62
+skinparam ranksep 40
+class CatalogueCategories {
+  {static} +creer(code : String, donnees : DonneesVehicule) : Vehicule
+  {static} +toutes() : Collection<FournisseurCategorie>
+}
+
+interface FournisseurCategorie {
+  +creer(donnees : DonneesVehicule) : Vehicule
+  +code() : String
+}
+
+abstract class Vehicule {
+  {static} -TRONC_COMMUN : List<PointControle>
+  -marque : String
+  -modele : String
+  -couleur : String
+  -proprietaire : String
+  -dateValidite : LocalDate
+  #Vehicule(d : DonneesVehicule)
+  {abstract} #validiteEnMois() : int
+  +actualiser(couleur : String, proprietaire : String)
+  {abstract} +tarifVisite() : BigDecimal
+  {abstract} +categorie() : String
+  {abstract} +regleVerdict() : RegleVerdict
+  ~majValidite(verdict : Verdict, jour : LocalDate)
+  +pointsAControler() : List<PointControle> {leaf}
+  #pointsSpecifiques() : List<PointControle>
+}
+
+class Immatriculation <<record>> {
+  -valeur : String
+  +exigerFormatValide()
+}
+
+class DonneesVehicule <<record>> {
+  -immatriculation : Immatriculation
+  -marque : String
+  -modele : String
+  -couleur : String
+  -proprietaire : String
+  -dateValidite : LocalDate
+}
+
+class VehiculeLeger {
+  #validiteEnMois() : int
+  +tarifVisite() : BigDecimal
+  +categorie() : String
+  +regleVerdict() : RegleVerdict
+}
+
+class PoidsLourd {
+  #validiteEnMois() : int
+  +tarifVisite() : BigDecimal
+  +categorie() : String
+  +regleVerdict() : RegleVerdict
+  #pointsSpecifiques() : List<PointControle>
+}
+
+interface RegleVerdict {
+  +appliquer(lignes : List<LigneControle>) : ResultatVerdict
+}
+
+class ReglesParSeuil {
+  -mineursToleres : int
+  +ReglesParSeuil(mineursToleres : int)
+  +appliquer(lignes : List<LigneControle>) : ResultatVerdict
+}
+
+class ReglePoidsLourd {
+  +appliquer(lignes : List<LigneControle>) : ResultatVerdict
+}
+
+class PointControle <<record>> {
+  -code : String
+  -libelle : String
+  -freinage : boolean
+  {static} +visuel(code : String, libelle : String) : PointControle
+  +estMesurable() : boolean
+}
+
+class SeuilMesure <<record>> {
+  -typeMesure : String
+  -unite : String
+  -hautFavorable : boolean
+  -limiteConforme : double
+  -limiteMineur : double
+  -limiteMajeur : double
+  +evaluer(valeur : double) : Gravite
+}
+
+class ResultatVerdict {
+  (figure 2)
+}
+CatalogueCategories "1" o-right-> "1..*" FournisseurCategorie
+FournisseurCategorie .down.> Vehicule : <<create>>
+FournisseurCategorie .right.> DonneesVehicule
+Vehicule "1" *-left-> "1" Immatriculation : <U+002D>immatriculation
+Vehicule <|-- VehiculeLeger
+Vehicule <|-- PoidsLourd
+Vehicule "0..*" -right-> "1" RegleVerdict
+RegleVerdict <|.. ReglesParSeuil
+RegleVerdict <|.. ReglePoidsLourd
+ReglePoidsLourd -right-> "1" ReglesParSeuil : <U+002D>regleGenerale
+RegleVerdict .right.> ResultatVerdict : <<create>>
+Vehicule "0..*" --> "5..*" PointControle : pointsAControler()
+PointControle "1" *-right-> "0..1" SeuilMesure : <U+002D>seuil
+
+@enduml

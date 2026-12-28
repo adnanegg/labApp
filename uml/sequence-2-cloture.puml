@@ -1,0 +1,65 @@
+@startuml
+!include seq.iuml
+actor "Inspecteur" as In
+participant ":EcranControle" as EC
+participant ":ServiceControle" as SC
+participant ":Transactions" as T
+participant "d :Dossier" as D
+participant ":RegleVerdict" as R
+participant ":ProcesVerbal" as PV
+participant ":Vehicule" as V
+participant "i :Inspecteur" as I
+participant ":CompteurDao" as CD
+participant ":DossierDao" as DD
+participant ":VehiculeDao" as VD
+participant ":UtilisateurDao" as UD
+participant ":FactureDao" as FD
+participant ":Journal" as J
+In -> EC ++ : cloturer()
+EC -> SC ++ : cloturer(numero)
+SC -> T ++ : executer(travail)
+T --> SC : ouvre la transaction, exécute le travail
+SC -> DD ++ : verrouiller(numero)
+return d
+SC -> CD ++ : suivant(nom)
+return numeroFacture
+SC -> D ++ : cloturer(numeroFacture, quand)
+D -> V ++ : regleVerdict()
+return regle
+D -> R ++ : appliquer(lignes)
+return resultat
+D -> PV ++ : arreter(resultat, quand)
+deactivate PV
+D -> V ++ : majValidite(verdict, jour)
+deactivate V
+D -> I ++ : compterVisite()
+deactivate I
+return facture
+group cinq écritures inséparables
+SC -> DD ++ : enregistrerVerdict(pv)
+deactivate DD
+SC -> DD ++ : mettreAJour(dossier)
+deactivate DD
+SC -> VD ++ : mettreAJour(vehicule)
+deactivate VD
+SC -> UD ++ : incrementerCompteur(inspecteur)
+deactivate UD
+SC -> FD ++ : inserer(facture)
+deactivate FD
+end
+SC --> T : fin du travail, ou exception
+alt toutes les écritures ont abouti
+  T --> SC : COMMIT, puis d (clôturé)
+  SC -> J ++ : action(utilisateur, operation, detail)
+deactivate J
+  SC --> EC : d
+  EC --> In : verdict et documents
+else l'une d'elles échoue, ou le serveur s'arrête
+  T --> SC : ROLLBACK, puis PanneTechniqueException
+  SC -> J ++ : echec(utilisateur, operation, e)
+deactivate J
+  SC --> EC : PanneTechniqueException
+  EC --> In : « Rien n'a été enregistré »
+  note over D, FD : En base : dossier toujours en cours, aucun verdict, validité et compteur inchangés,\naucune facture, numéro de facture rendu. La clôture peut être relancée.
+end
+@enduml

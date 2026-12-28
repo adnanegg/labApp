@@ -1,0 +1,29 @@
+@startuml
+!include style.iuml
+skinparam state {
+  BackgroundColor #FFFFFF
+  BorderColor #33505E
+}
+left to right direction
+state "Ouvert" as O
+state "En cours" as E
+state "Attente de contre-visite" as W
+state "Clôturé favorable" as F
+F : figé
+state "Clôturé défavorable" as DF
+state "Caduc" as K
+state "Annulé" as N
+state "Abandonné" as B
+E : saisir les points suivants
+O : aucune mesure
+W : réouverture unique
+[*] --> O : ouvrir
+O --> E : première saisie
+O --> N : annuler
+E --> B : abandonner [motif]
+E --> F : clôturer
+E --> DF : clôturer
+E --> W : clôturer [visite, rang 1]
+W --> E : rouvrir [≤ 60 jours]
+W --> K : délai dépassé
+@enduml

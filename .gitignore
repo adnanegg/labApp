@@ -1,0 +1,7 @@
+target/
+documents/
+journal/
+autovisa.properties
+*.jar
+.idea/
+*.iml

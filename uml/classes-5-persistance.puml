@@ -1,0 +1,108 @@
+@startuml
+!include style.iuml
+skinparam nodesep 18
+skinparam ranksep 34
+package "persistance" {
+interface Transactions {
+  +executer(travail : Supplier<T>) : T
+}
+
+interface VehiculeDao {
+  +mettreAJour(vehicule : Vehicule)
+  +trouver(immatriculation : Immatriculation) : Optional<Vehicule>
+  +inserer(vehicule : Vehicule)
+  +verrouiller(immatriculation : Immatriculation) : Optional<Vehicule>
+}
+
+interface DossierDao {
+  +mettreAJour(dossier : Dossier)
+  +enregistrerVerdict(pv : ProcesVerbal)
+  +trouver(numero : long) : Optional<Dossier>
+  +enAttenteDeContreVisite() : List<ResumeDossier>
+  +inserer(dossier : Dossier)
+  +duJour(jour : LocalDate) : List<ResumeDossier>
+  +insererLigne(pv : ProcesVerbal, ligne : LigneControle)
+  +historique(immatriculation : Immatriculation) : List<ResumeDossier>
+  +rendreCaducs(clotureAvant : LocalDateTime) : int
+  +insererProcesVerbal(pv : ProcesVerbal)
+  +dossierActif(immatriculation : Immatriculation) : Optional<Long>
+  +verrouiller(numero : long) : Optional<Dossier>
+}
+
+interface UtilisateurDao {
+  +retirerHabilitation(habilitation : Habilitation)
+  {method} +insererInspecteur(identifiant : String, empreinte : String, nom : String,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>prenom : String)
+  +incrementerCompteur(inspecteur : Inspecteur)
+  +desactiver(id : int)
+  +inspecteur(id : int) : Optional<Inspecteur>
+  +trouverCompte(identifiant : String) : Optional<Compte>
+  +enregistrerHabilitation(habilitation : Habilitation)
+  +inspecteurs() : List<Inspecteur>
+}
+
+interface AppareilDao {
+  +retirer(id : int)
+  +trouver(id : int) : Optional<Appareil>
+  {method} +inserer(numeroSerie : String, designation : String, codePilote : String,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>finEtalonnage : LocalDate)
+  +inventaire() : List<Appareil>
+  +majEtalonnage(id : int, finEtalonnage : LocalDate)
+  +pistes() : List<Piste>
+}
+
+interface FactureDao {
+  +duDossier(numeroDossier : long) : List<Facture>
+  +inserer(facture : Facture)
+}
+
+interface CompteurDao {
+  {static} +DOSSIER : String
+  {static} +FACTURE : String
+  +suivant(nom : String) : long
+}
+
+interface JournalDao {
+  +inserer(entree : Entree)
+  +dernieres(nature : Nature, maximum : int) : List<Entree>
+}
+
+interface StatistiqueDao {
+  +duMois(mois : YearMonth) : List<Ligne>
+}
+
+}
+package "persistance.jdbc" {
+class SourceConnexions {
+  -url : String
+  -utilisateur : String
+  -motDePasse : String
+  -enTransaction : ThreadLocal<Connection>
+  +SourceConnexions(url : String, utilisateur : String, motDePasse : String)
+  +executer(travail : Supplier<T>) : T
+  ~avecConnexion(travail : Travail<T>) : T
+  {static} +depuisConfiguration() : SourceConnexions
+  +estJoignable() : boolean
+}
+
+abstract class DaoJdbc {
+  #lister(sql : String, lecture : Lecture<T>, parametres : Object[]) : List<T>
+  #modifier(sql : String, parametres : Object[]) : int
+}
+class "...DaoJdbc (8 classes)" as Jdbc {
+  une par interface ...Dao
+}
+}
+VehiculeDao -[hidden]right- DossierDao
+DossierDao -[hidden]right- UtilisateurDao
+UtilisateurDao -[hidden]right- JournalDao
+VehiculeDao -[hidden]down- Transactions
+DossierDao -[hidden]down- CompteurDao
+UtilisateurDao -[hidden]down- AppareilDao
+JournalDao -[hidden]down- StatistiqueDao
+CompteurDao -[hidden]left- FactureDao
+Transactions <|.. SourceConnexions
+DaoJdbc -left-> "1" SourceConnexions : <U+002D>source
+DaoJdbc <|-left- Jdbc
+Jdbc ..|> CompteurDao
+@enduml

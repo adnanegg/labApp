@@ -1,0 +1,19 @@
+!include style.iuml
+skinparam sequence {
+  LifeLineBorderColor #33505E
+  LifeLineBackgroundColor #E3EEF2
+  ParticipantBackgroundColor #E3EEF2
+  ParticipantBorderColor #33505E
+  ArrowColor #33505E
+  ActorBackgroundColor #E3EEF2
+  ActorBorderColor #33505E
+  GroupBackgroundColor #E3EEF2
+}
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 0
+skinparam BoxPadding 0
+skinparam defaultFontSize 14
+skinparam ArrowFontSize 13
+hide footbox
+
+skinparam maxMessageSize 150

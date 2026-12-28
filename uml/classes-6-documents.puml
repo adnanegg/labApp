@@ -1,0 +1,64 @@
+@startuml
+!include style.iuml
+skinparam nodesep 40
+skinparam ranksep 40
+interface Imprimable {
+  +versDocument() : DocumentImprimable
+  +nomFichier() : String
+}
+
+class Facture <<record>> {
+  -numero : long
+  -numeroDossier : long
+  -rang : int
+  -date : LocalDateTime
+  -client : String
+  -immatriculation : String
+  -designation : String
+  -montantHt : BigDecimal
+  {static} +TAUX_TVA : BigDecimal
+  +versDocument() : DocumentImprimable
+  +nomFichier() : String
+  +montantTva() : BigDecimal
+  +montantTtc() : BigDecimal
+}
+
+class DocumentImprimable <<record>> {
+  -titre : String
+  -reference : String
+  -entete : List<Champ>
+  -colonnes : List<String>
+  -lignes : List<List<String>>
+  -pied : List<Champ>
+}
+
+class ReleveMensuel <<record>> {
+  -mois : YearMonth
+  -lignes : List<Ligne>
+  +versDocument() : DocumentImprimable
+  {static} +pourcentage(taux : double) : String
+  +tauxContreVisite() : double
+  +nomFichier() : String
+  +totalVisites() : int
+}
+
+class GenerateurPdf {
+  -repertoire : Path
+  +GenerateurPdf(repertoire : Path)
+  +generer(imprimable : Imprimable) : Path
+}
+
+
+class Dossier {
+  (figure 2)
+}
+class ProcesVerbal {
+  (figure 2)
+}
+ProcesVerbal ..|> Imprimable
+Facture .up.|> Imprimable
+ReleveMensuel .up.|> Imprimable
+Imprimable .left.> DocumentImprimable : <<create>>
+Imprimable <.up. GenerateurPdf
+Dossier ..> Facture : <<create>>
+@enduml
