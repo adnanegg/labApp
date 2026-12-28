@@ -56,10 +56,20 @@ The demo dates are computed on the day of loading: **reload the database on the 
 | `.../ui` | JavaFX screens |
 | `sql` | Schemas, data, demo scripts |
 | `uml` | Diagrams (PlantUML sources and images) |
-| `report` | Project report (Word and PDF) |
+| `report` | Project report: LaTeX source, figures and PDF |
 
 The PDFs produced go to `documents`, the local log to `log`.
 
 ## Tests
 
 `mvn test` runs the 13 domain tests. The 14 integration tests need a **separate database** (they write to it), loaded with the schema and the demo data, and three environment variables: `AUTOVISA_TEST_URL`, `AUTOVISA_TEST_USER`, `AUTOVISA_TEST_PASSWORD`. Without them, they are skipped.
+
+## Report
+
+The source is `report/AUTO-VISA-Report.tex`; the cover details (school, names, teacher) are at the top of the file. To rebuild the PDF, run this from the `report` folder:
+
+```
+latexmk -pdf AUTO-VISA-Report.tex
+```
+
+Without LaTeX installed, upload the `report` folder to Overleaf and compile with pdfLaTeX. The diagrams in `report/figures` are PDF exports of those in `uml`: a changed diagram must be exported again.

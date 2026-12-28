@@ -1,0 +1,484 @@
+% AUTO-VISA, project report.
+% Build: latexmk -pdf AUTO-VISA-Report.tex   (or upload this folder to Overleaf, pdfLaTeX)
+% The diagrams in figures/ are exported from ../uml, the screenshots come from the application.
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------- Fill in the cover here
+\newcommand{\school}{[School]}
+\newcommand{\programme}{[Programme and year]}
+\newcommand{\authorone}{[First name LAST NAME]}
+\newcommand{\authortwo}{[First name LAST NAME]}
+\newcommand{\teacher}{[Name of the teacher or teachers]}
+\newcommand{\academicyear}{2026--2027}
+% ---------------------------------------------------------------------------------------
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[british]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.1cm,top=2cm,bottom=2.1cm,footskip=1cm]{geometry}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{xcolor}
+\definecolor{accent}{HTML}{0F5C7A}
+\definecolor{muted}{HTML}{5E6E78}
+\definecolor{codeback}{HTML}{F3F6F8}
+\usepackage{needspace}
+\usepackage{tabularray}
+\UseTblrLibrary{booktabs}
+\SetTblrInner{rowsep=1.3pt,colsep=4pt,row{1}={font=\footnotesize\bfseries}}
+\usepackage{enumitem}
+\setlist[itemize]{topsep=3pt,itemsep=2pt,parsep=0pt,leftmargin=1.4em}
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{accent}}{\thesubsection}{0.7em}{}
+\titlespacing*{\section}{0pt}{14pt plus 4pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt plus 3pt}{4pt}
+\usepackage[font=small,labelfont={bf,color=accent}]{caption}
+\captionsetup[table]{position=top,skip=5pt}
+\captionsetup[figure]{skip=6pt}
+\usepackage{pdflscape}
+\usepackage[section]{placeins}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,
+  backgroundcolor=\color{codeback},frame=single,rulecolor=\color{codeback},framesep=5pt,
+  xleftmargin=6pt,xrightmargin=6pt,aboveskip=8pt,belowskip=8pt,showstringspaces=false,
+  keywordstyle=\color{accent}\bfseries,commentstyle=\color{muted}\itshape}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\color{muted}AUTO-VISA, project no.~1\qquad\thepage}
+\usepackage[hidelinks,pdftitle={AUTO-VISA, project report}]{hyperref}
+\usepackage[nameinlink,capitalise,noabbrev]{cleveref}
+
+\newcommand{\code}[1]{{\small\texttt{#1}}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\setcounter{tocdepth}{1}
+\usepackage{tocloft}
+\tocloftpagestyle{fancy}
+\usepackage{float}
+\setlength{\cftbeforesecskip}{3pt}
+\renewcommand{\cftsecfont}{}
+\renewcommand{\cftsecpagefont}{}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cfttoctitlefont}{\Large\bfseries\color{accent}}
+\emergencystretch=1.5em
+% Let text and figures share pages rather than leaving half-empty ones.
+\renewcommand{\topfraction}{.9}
+\renewcommand{\bottomfraction}{.8}
+\renewcommand{\textfraction}{.07}
+\renewcommand{\floatpagefraction}{.75}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  {\large\school\par}
+  \vspace{4pt}{\color{muted}\programme\par}
+  \vspace{3.6cm}
+  {\large\color{muted}End-of-module project\par}
+  \vspace{4pt}{\color{muted}Software engineering and object-oriented modelling (UML)\\
+    Object-oriented programming in Java\par}
+  \vspace{1.6cm}
+  {\color{accent}\rule{0.5\linewidth}{0.8pt}\par}
+  \vspace{0.6cm}
+  {\fontsize{38}{44}\selectfont\bfseries\color{accent}AUTO-VISA\par}
+  \vspace{0.4cm}
+  {\Large Management software for a vehicle inspection centre\par}
+  \vspace{4pt}{\color{muted}Project no.~1\par}
+  \vspace{0.6cm}
+  {\color{accent}\rule{0.5\linewidth}{0.8pt}\par}
+  \vfill
+  {\color{muted}Authors\par}
+  \vspace{4pt}{\large\bfseries\authorone\qquad\textmd{and}\qquad\authortwo\par}
+  \vspace{1cm}
+  {\color{muted}Supervised by\par}
+  \vspace{4pt}{\large\teacher\par}
+  \vfill
+  {\color{muted}Academic year \academicyear\par}
+\end{titlepage}
+
+{\setlength{\parskip}{0pt}\tableofcontents}
+
+\section{The need and how we read it}
+
+AUTO-VISA inspects forty to seventy vehicles a day on two lanes, with six inspectors, two receptionists and a centre manager. Today a shared spreadsheet and a binder do the job: files get lost, a measurement was altered after the fact, and a power cut left an invoice without a verdict, which earned the centre a penalty. Management is ordering a desktop application shared by reception, both lanes and the manager's office.
+
+We read the subject as a series of constraints, each calling for a precise mechanism. \Cref{tab:constraints} is the thread of this report: it states what the client asks for, what we chose, and where to find it in the code.
+
+
+\begin{table}[htbp]
+  \centering\footnotesize
+  \caption{From constraints to mechanisms}
+  \label{tab:constraints}
+  \begin{tblr}{colspec={X[6.2,l]X[6.5,l]X[4.3,l]}}
+    \toprule
+    What the subject says & Mechanism chosen & Where \\
+    \midrule
+    A new approval must not force changes to the delivered work & Abstract class \code{Vehicle}, subclasses discovered at start-up (\code{ServiceLoader}) & \code{domain.category} \\
+    Different verdict rules, a single closing screen & \textbf{Strategy} pattern: \code{VerdictRule} supplied by the vehicle & \code{ThresholdRule}, \code{HeavyVehicleRule} \\
+    Two devices with their own protocols, a third one unknown & Interface with three operations and \textbf{Adapter} pattern & \code{MeasuringDevice} \\
+    Report and invoice printed by the same button & \code{Printable} interface, with no common ancestor & \code{PdfGenerator} \\
+    A line is born and disappears with its report; a device outlives it & Composition on one side, plain association on the other & \code{Report}, SQL schema \\
+    Dates specific to each certification & Association class & \code{Certification} \\
+    Strictly controlled inspection path & Each state lists the operations it allows; everything else is refused & \code{InspectionState}, \code{Inspection.require} \\
+    Verdict never set directly, measurement never altered & No setters, immutable objects, database trigger & \code{ReportLine}, \code{Report} \\
+    All-or-nothing closing, even in a power cut & A single transaction for five writes & \code{InspectionService} \\
+    Apostrophes, malicious input, slow searches & \code{PreparedStatement} everywhere, primary key on the plate number & \code{DaoJdbc} \\
+    An 8 to 20 s reading that freezes the screen & Work off the graphics thread, progress, cooperative interruption & \code{MainWindow.execute}, \code{MeasurementMonitor} \\
+    Same plate, same vehicle & \code{equals} and \code{hashCode} on the normalised plate, uniqueness and lock in the database & \code{PlateNumber}, \code{ReceptionService} \\
+    List sorted as wished, direct access by number & \code{Comparator} and \code{HashMap} & \code{InspectionSort}, \code{DailyInspections} \\
+    Approval number and 60-day deadline held in one place & \code{static final} constants & \code{CentreRules} \\
+    Telling a failure from a broken rule & Two families of exceptions & \code{error}, \code{EventLog} \\
+    \bottomrule
+  \end{tblr}
+\end{table}
+
+\subsection{Assumptions}
+
+The subject leaves a few points open. We settled them as follows, and they remain to be confirmed by the client:
+
+\begin{itemize}
+  \item \textbf{Immobilisation.} The subject sets three verdicts and also mentions immediate immobilisation. We treat it as a fail verdict with an additional flag, printed on the report.
+  \item \textbf{Opacity.} The common core described contains only visual points, yet the centre owns a smoke meter. We added smoke opacity to it.
+  \item \textbf{After a retest.} Since an inspection is reopened only once, a second failure gives a fail verdict. Only the defective points are checked again.
+  \item \textbf{Scales.} Measurement thresholds, fees, validity periods (12 months, 6 for a heavy vehicle) and the tolerance of two minor defects for a heavy vehicle are sample values. Only the tolerance of three minor defects for a light vehicle comes from the subject.
+  \item \textbf{Devices.} The brake tester and the smoke meter are simulated, each with a different protocol; only the adapters know them.
+\end{itemize}
+
+\section{Use cases}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.8\linewidth]{use-cases}
+  \caption{Use-case diagram}
+  \label{fig:use-cases}
+\end{figure}
+
+\textbf{Human actors.} The receptionist, the inspector and the centre manager share three services: signing in, viewing today's inspections, printing. We gave these to a general actor, \code{User}, from which the other three inherit. We did not make the manager an inspector ``with more rights'': the subject gives the manager neither data entry nor closing, and a generalisation would have granted both. The customer does not appear, because they never handle the software.
+
+\textbf{Devices are secondary actors.} They are outside the system and answer its requests. The brake tester and the smoke meter specialise a single actor, which leaves room for the third.
+
+\textbf{Include or extend.} An include relation marks what happens every time: no closing without computing the verdict and issuing the invoice, no measurement without checking certification and calibration, no reopening without checking the deadline. An extend relation marks what depends on a condition: a vehicle is registered only if the search fails, a reading is interrupted only if it was started by mistake.
+
+\textbf{What we left out.} Updating the vehicle's validity and the inspector's counter are not use cases: nobody asks for them, they are effects of the closing. They appear in the sequence diagrams.
+
+\section{Class diagram}
+
+The model is presented as six views of one diagram (\crefrange{fig:classes-1-inspection}{fig:classes-6-documents}): the inspection, the vehicle and its rules, people and devices, screens and services, persistence, printed documents. A class already detailed elsewhere is recalled by its name only. The signatures were extracted from the compiled code, so the diagram describes exactly the software delivered. Two simplifications lighten it: plain read accessors and internal private methods are not drawn. The $\sim$ symbol denotes package visibility.
+
+\subsection{Why each relation}
+
+\Cref{tab:relations} gives the type of each relation and the reason for choosing it.
+
+\begin{table}[htbp]
+  \centering\footnotesize
+  \caption{Relations of the class diagram and their justification}
+  \label{tab:relations}
+  \begin{tblr}{colspec={X[4.7,l]X[4.1,l]X[8.2,l]}}
+    \toprule
+    Relation & Type & Reason \\
+    \midrule
+    \code{Inspection} -- \code{Report} & Composition 1 -- 1..2 & The report is born when the inspection opens and makes no sense alone. A second one is added for a retest; the first stays intact. \\
+    \code{Report} -- \code{ReportLine} & Composition 1 -- 0..* & Only the report can create a line: the constructor is visible only in the package. In the database, deletion cascades. \\
+    \code{ReportLine} -- \code{Device} & Association 0..* -- 0..1 & The device is used in other inspections and outlives them. Zero when the finding is visual. \\
+    \code{Inspector} -- \code{Device} & Association 0..* -- 0..*, carried by \code{Certification} & The two dates describe neither the inspector nor the device, but the pair. \\
+    \code{Inspection} -- \code{Vehicle}, \code{Inspector}, \code{Lane} & Associations 0..* -- 1, navigable from the inspection & They exist before it. The vehicle does not know its inspections: that ever-growing list is requested from the database. \\
+    \code{Vehicle} -- \code{LightVehicle}, \code{HeavyVehicle} & Inheritance & A heavy vehicle is a vehicle. \code{pointsToCheck()} is final: a subclass adds points, it cannot remove any from the common core. \\
+    \code{Vehicle} -- \code{VerdictRule} & Association to an interface & The rule varies with the category but is not the vehicle. Kept apart, it is tested alone and reused. \\
+    \code{HeavyVehicleRule} -- \code{ThresholdRule} & Delegation & The heavy vehicle puts a braking rule in front of the general rule. Inheriting would have tied together two scales bound to diverge. \\
+    \code{Report}, \code{Invoice} -- \code{Printable} & Realisation & Nothing in common except printing: a parent class would have invented a kinship. \\
+    \code{...Adapter} -- \code{MeasuringDevice} & Realisation & Three common operations and no more: no shared attribute or identity. \\
+    \bottomrule
+  \end{tblr}
+\end{table}
+
+Immutability can also be read in the diagram. \code{ReportLine} has no modifying operation, and \code{seal()}, which fixes the verdict, is reserved for the package: only \code{Inspection.close()} calls it, with the result of the rule. No public operation of the inspection accepts a verdict as a parameter.
+
+\begin{landscape}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=.88\textheight,keepaspectratio]{classes-1-inspection}
+  \caption{Classes of the inspection}
+  \label{fig:classes-1-inspection}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=.88\textheight,keepaspectratio]{classes-2-vehicle}
+  \caption{Vehicles, checkpoints and verdict rules}
+  \label{fig:classes-2-vehicle}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=.88\textheight,keepaspectratio]{classes-3-resources}
+  \caption{People, certifications and measuring devices}
+  \label{fig:classes-3-resources}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=.88\textheight,keepaspectratio]{classes-4-services}
+  \caption{Screens and services}
+  \label{fig:classes-4-services}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=.88\textheight,keepaspectratio]{classes-5-persistence}
+  \caption{Persistence: interfaces seen by the services, JDBC implementation kept apart}
+  \label{fig:classes-5-persistence}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=.88\textheight,keepaspectratio]{classes-6-documents}
+  \caption{Printable documents}
+  \label{fig:classes-6-documents}
+\end{figure}
+
+\end{landscape}
+
+\section{Sequence diagrams}
+
+\Cref{fig:sequence-1-visit} follows an ordinary visit: the receptionist searches for the vehicle and opens the inspection, the inspector checks each point and then closes. The chain is always screen, service, domain, DAO.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=1.00\linewidth]{sequence-1-visit}
+  \caption{Nominal sequence: from the vehicle search to the verdict}
+  \label{fig:sequence-1-visit}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{sequence-2-closing}
+  \caption{Closing: five inseparable writes, and what happens if one fails}
+  \label{fig:sequence-2-closing}
+\end{figure}
+
+\Cref{fig:sequence-2-closing} details the closing. The domain computes first, without writing anything to the database: rule, verdict, validity, counter, invoice. The five writes follow, in a single transaction. If one fails, or if the server disappears, none remains; the invoice number itself is given back, since its counter advances in the same transaction. The failure is logged through another connection, otherwise the rollback would erase its trace too.
+
+Two simplifications: the certification check (\code{Inspector.requireCertification}), made before the measurement, and the assignment check, made before closing, are not drawn. We verified with a script that the 42 synchronous messages of the two figures each match an operation of the class diagram, with the same parameters.
+
+\clearpage
+\section{From the object model to the relational schema}
+
+Primary key columns are in capitals, foreign keys are preceded by \#.
+
+\begin{lstlisting}
+vehicle       (PLATE_NUMBER, category, make, model, colour, owner, valid_until)
+app_user      (ID, username, password_hash, last_name, first_name, role,
+               inspection_count, active)
+device        (ID, serial_number, description, driver_code, calibrated_until, active)
+certification (#INSPECTOR_ID, #DEVICE_ID, obtained_on, expires_on)
+lane          (NUMBER, label)
+inspection    (NUMBER, #plate_number, #inspector_id, #lane_number, opened_at, state,
+               end_reason)
+report        (#INSPECTION_NUMBER, ROUND, closed_at, verdict, immobilised, reason)
+report_line   (#INSPECTION_NUMBER, #ROUND, POINT_CODE, position, severity, value, notes,
+               #inspector_id, #device_id, recorded_at)
+invoice       (NUMBER, #inspection_number, #round, issued_at, customer, plate_number,
+               description, amount_excl_tax)
+counter       (NAME, value)
+event_log     (ID, recorded_at, kind, user_name, operation, detail)
+\end{lstlisting}
+
+\subsection{Mapping rules applied}
+
+\begin{itemize}
+  \item A class becomes a table; a 0..* -- 1 association becomes a foreign key on the ``many'' side.
+  \item A \textbf{composition} becomes a composite primary key that includes the owner's key, with \code{ON DELETE CASCADE}. Deleting an inspection erases its reports and their lines, never a device or an inspector.
+  \item The \textbf{association class} \code{Certification} becomes a table whose key is the pair it links.
+\end{itemize}
+
+\subsection{Differences between the model and the schema}
+
+The schema departs from the model on seven points, listed in \cref{tab:differences}.
+
+\begin{table}[htbp]
+  \centering\footnotesize
+  \caption{Differences between the object model and the relational schema}
+  \label{tab:differences}
+  \begin{tblr}{colspec={X[6.4,l]X[10.6,l]}}
+    \toprule
+    Difference & Justification \\
+    \midrule
+    A single \code{vehicle} table for the whole hierarchy, with the \code{category} column & The subclasses add only behaviour, no attributes. One table per category would have no columns of its own and would force a schema change at every new approval. \\
+    A single \code{app\_user} table; \code{inspection\_count} only makes sense for an inspector & One attribute specific to one role does not justify a join at every sign-in. \\
+    \code{Checkpoint}, \code{MeasurementThreshold} and \code{VerdictRule} have no table & They are rules, written and tested in the code. The line keeps the point's code and the severity found: a change of scale does not rewrite old reports. \\
+    \code{Finding} and \code{VerdictResult} are merged into \code{report\_line} and \code{report} & Value objects with no identity, in a 1 -- 1 relation. \\
+    The invoice copies the customer and the plate & It is an accounting document: a later sale of the vehicle must not change it. \\
+    \code{counter} table, absent from the model & Automatic numbering leaves gaps after a rollback. A row locked in the transaction gives continuous numbers. \\
+    \code{event\_log} table without a foreign key, \code{active} and \code{password\_hash} columns & Technical needs: the log must accept a sign-in attempt by an unknown user; a removed inspector or device is still mentioned in old inspections; the password is stored only as a hash (PBKDF2). \\
+    \bottomrule
+  \end{tblr}
+\end{table}
+
+Finally, a trigger refuses any \code{UPDATE} on \code{report\_line}. The application never issues one; the trigger protects against another tool, which answers the audit's finding exactly.
+
+\clearpage
+\section{Implementation}
+
+\subsection{Architecture and technologies}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.99\linewidth]{components}
+  \caption{Organisation of the software and direction of the dependencies}
+  \label{fig:components}
+\end{figure}
+
+The application is written in Java 17 (\cref{fig:components}), with JavaFX for the interface, JDBC for data access and PDFBox for the documents. The domain depends on neither the interface nor the database. The services see only the interfaces of the \code{persistence} package; all the SQL is in \code{persistence.jdbc}. \textbf{Changing server} therefore comes down to the URL in the \code{autovisa.properties} file and the creation script: the same tests pass on MariaDB, MySQL and PostgreSQL without changing a line of Java. The \code{Centre} class assembles everything at start-up. The connection settings are read from this file or from environment variables, never from the code.
+
+\subsection{Closing in one transaction}
+
+\begin{lstlisting}[language=Java]
+Inspection closed = onInspection(number, inspection -> {   // reloaded under lock
+    requireAssignment(inspection);
+    inspection.require(Operation.CLOSE);
+    Invoice invoice = inspection.close(counters.next(CounterDao.INVOICE), now());
+    inspections.saveVerdict(inspection.currentReport());
+    inspections.update(inspection);
+    vehicles.update(inspection.vehicle());
+    users.incrementCount(inspection.inspector());
+    invoices.insert(invoice);
+    return inspection;
+});
+\end{lstlisting}
+
+\code{ConnectionSource} attaches the connection to the running thread during the transaction: the DAOs called all write through the same one, without receiving a \code{Connection} as a parameter. It is also the only place where a connection is opened, in a \code{try-with-resources}, and so always closed. \code{DaoJdbc} does the same for statements and results.
+
+\subsection{Five workstations at once}
+
+Every operation reloads the inspection with \code{SELECT ... FOR UPDATE}, then applies the rules again to that up-to-date state: an outdated screen cannot force an operation that has become forbidden. On opening, it is the vehicle that is locked. Two receptionists entering the same plate go one after the other, and the second learns which inspection already exists. The lists refresh every ten seconds.
+
+\subsection{An interface that does not freeze}
+
+All work goes through \code{MainWindow.execute}, which sends it to a background task and returns to the graphics thread only to display. The device reports its progress and checks ten times a second for an interruption request; it then stops cleanly and nothing is recorded. The certification, the calibration and the state of the inspection are checked before the measurement starts, not after a twenty-second wait.
+
+\subsection{Errors and event log}
+
+Every expected error is either a \code{BusinessRuleException} or a \code{TechnicalFailureException}. The services all go through one method, \code{guard}, which checks the role, logs the failure and lets only an explainable error through. The log writes first to a local file, then to the database; if the database is down, the entries wait and leave when it returns, so the failure itself appears in the centre manager's log.
+
+\subsection{Accommodating a new approval}
+
+Our tests add a Motorcycle category: a class of about twenty lines, with its own point (the stand), its rule and its fee, and one declaration line in \code{META-INF/services}. No file of the application is changed, and the category appears by itself in the registration form. A third device is added in the same way.
+
+\subsection{The life cycle of the inspection}
+
+\Cref{fig:states} shows the states. Each constant of \code{InspectionState} carries the operations it allows, so the diagram and the code say the same thing.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.84\linewidth]{states}
+  \caption{States of the inspection; any transition not shown is refused and logged}
+  \label{fig:states}
+\end{figure}
+
+\section{The application}
+
+The inspector can work without a mouse: in the table, keys 1 to 4 record the finding of the selected point and move on to the next. The other commands have an Alt shortcut, F5 refreshes, Esc hides the message. The centre manager's office has six tabs: today's inspections, retests with the days left, inspectors and certifications, devices, event log, statistics. \Crefrange{fig:screen-reception}{fig:screen-statistics} show one screen for each position.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.66\linewidth]{screen-reception}
+  \caption{Reception: vehicle registered, inspection ready to open, today's list}
+  \label{fig:screen-reception}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.66\linewidth]{screen-lane}
+  \caption{Inspection lane: reading in progress on the brake tester, with progress and interruption}
+  \label{fig:screen-lane}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.66\linewidth]{screen-statistics}
+  \caption{Centre manager: monthly statement by category and inspector (demo data)}
+  \label{fig:screen-statistics}
+\end{figure}
+
+\section{Checks}
+
+\subsection{The four demos requested}
+
+\Cref{tab:demos} says how we carry out each demo and what can be seen. \Cref{fig:screen-event-log} shows the traces they leave.
+
+\begin{table}[htbp]
+  \centering\footnotesize
+  \caption{The four demos requested}
+  \label{tab:demos}
+  \begin{tblr}{colspec={X[3.4,l]X[5.6,l]X[8.0,l]}}
+    \toprule
+    Demo & What we do & What can be seen \\
+    \midrule
+    1. Server stopped & Stop the database during data entry, then restart it & Banner ``Failure: The database is unreachable. Nothing was recorded''. The screen stays open, the indicator turns red. When the server is back, the same entry goes through. \\
+    2. One write fails & An SQL trigger (\code{invoice-failure.sql}) makes the invoice, the last of the five writes, fail & Inspection still in progress, no verdict, validity and counter unchanged, no invoice, last invoice number unchanged. Without the trigger, the closing goes through. \\
+    3. Longest processing & Start the brake tester (8 to 20 s) & The progress bar advances, other inspections can be viewed, the reading can be interrupted. \\
+    4. Forbidden operation & Close a passed inspection a second time & ``Refused: Cannot close: inspection no. 40 is `closed, passed''', and a ``Rule broken'' line in the event log. \\
+    \bottomrule
+  \end{tblr}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.82\linewidth]{screen-event-log}
+  \caption{The event log tells apart the action, the broken rule and the failure}
+  \label{fig:screen-event-log}
+\end{figure}
+
+\subsection{Automated tests}
+
+Twenty-seven JUnit tests come with the code. Thirteen cover the domain alone: verdicts, deadlines, transitions, immutability, certifications. Fourteen run on a real database: full path, closing that fails, input with apostrophes and injections, two receptionists on the same plate, twenty-five openings launched from five threads, retest on the 61st day, rights by role. All pass on MariaDB 10.11, MySQL 8.0 and PostgreSQL 16.
+
+\subsection{Response times with five years of data}
+
+We filled a database with 75,000 inspections and 375,000 report lines, that is five years of activity, then measured 500 calls of each operation, including opening the connection. The server ran on the same machine: network time must be added. \Cref{tab:times} gives the results.
+
+\begin{table}[htbp]
+  \centering\footnotesize
+  \caption{Response times on 75,000 inspections}
+  \label{tab:times}
+  \begin{tblr}{colspec={X[7.0,l]X[3.5,l]X[4.5,l]}}
+    \toprule
+    Operation & Median & 99\% of calls under \\
+    \midrule
+    Search by plate number & 0.9 ms & 3.2 ms \\
+    Full inspection by its number & 1.5 ms & 6.1 ms \\
+    List of one day & 1.2 ms & 5.5 ms \\
+    Statistical statement of one month & 6.5 ms & 9.4 ms \\
+    \bottomrule
+  \end{tblr}
+\end{table}
+
+\needspace{12\baselineskip}
+\section{Review}
+
+\subsection{What the code changed in the model}
+
+Coding revealed four gaps. The diagrams presented here were corrected accordingly.
+
+\begin{itemize}
+  \item \textbf{Lapsing left the opening of the inspection.} In the same transaction, it locked other inspections and could deadlock with a closing in progress. It now runs just before.
+  \item \textbf{Reassignment was added to the life cycle.} Only the assigned inspector can close: in their absence, the inspection stayed stuck. The centre manager can now hand it to someone else.
+  \item \textbf{A transaction interface}, \code{Transactions}, appeared. The services needed to delimit a transaction without knowing JDBC.
+  \item \textbf{A second factory}, \code{Inspection.restore()}, complements \code{open()}. Reading an inspection back from the database is not opening one: the state and the lines already exist, and the opening rules must not be replayed.
+\end{itemize}
+
+\subsection{Limits}
+
+The device drivers are simulated and will have to be rewritten with the manufacturers' documentation. Two workstations can start the same device at the same time: nothing reserves it. Archiving after five years and backing up the database remain the administrator's job.
+
+\subsection{Conclusion}
+
+The software covers the functions requested for the three positions and answers the two incidents that led to the order: an interrupted closing no longer leaves anything behind, and a recorded value no longer changes. Modelling mostly helped us decide where to put each rule. Once the verdict was entrusted to the vehicle and the path to the inspection, the screens had nothing left to decide.
+
+\end{document}
