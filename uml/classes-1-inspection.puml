@@ -1,0 +1,128 @@
+@startuml
+!include style.iuml
+skinparam nodesep 62
+skinparam ranksep 40
+class Inspection {
+  -number : long
+  -openedAt : LocalDateTime
+  -endReason : String
+  +abandon(reason : String)
+  +close(invoiceNumber : long, when : LocalDateTime) : Invoice
+  +cancel(reason : String)
+  +reassign(newInspector : Inspector)
+  +currentReport() : Report
+  +retestDeadline() : LocalDate
+  +remainingPoints() : List<Checkpoint>
+  +deadlinePassed(day : LocalDate) : boolean
+  {method} {static} +open(number : long, vehicle : Vehicle, inspector : Inspector, lane : Lane,
+  {method} {static} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>when : LocalDateTime) : Inspection
+  +require(operation : Operation)
+  {method} {static} +restore(number : long, vehicle : Vehicle, inspector : Inspector,
+  {method} {static} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>lane : Lane, openingTime : LocalDateTime, state : InspectionState,
+  {method} {static} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>endReason : String, visits : List<Visit>) : Inspection
+  +reopen(inspector : Inspector, day : LocalDate)
+  {method} +record(point : Checkpoint, finding : Finding, author : Inspector,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>device : Device, when : LocalDateTime) : ReportLine
+  +pointsToCheck() : List<Checkpoint>
+}
+
+class Report {
+  -inspection : Inspection
+  -round : int
+  -closedAt : LocalDateTime
+  ~Report(inspection : Inspection, round : int)
+  ~seal(result : VerdictResult, when : LocalDateTime)
+  +toDocument() : PrintableDocument
+  {method} ~addLine(point : Checkpoint, finding : Finding, inspector : Inspector,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>device : Device, when : LocalDateTime) : ReportLine
+  +fileName() : String
+  +contains(point : Checkpoint) : boolean
+  +isSealed() : boolean
+}
+
+class ReportLine {
+  -recordedAt : LocalDateTime
+  {method} ~ReportLine(point : Checkpoint, finding : Finding, inspector : Inspector,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>device : Device, recordedAt : LocalDateTime)
+  +displayedValue() : String
+}
+
+class Finding <<record>> {
+  -value : Double
+  -notes : String
+}
+
+class VerdictResult <<record>> {
+  -immobilised : boolean
+  -reason : String
+}
+
+enum InspectionState {
+  OPEN
+  IN_PROGRESS
+  AWAITING_RETEST
+  CLOSED_PASS
+  CLOSED_FAIL
+  LAPSED
+  CANCELLED
+  ABANDONED
+  +allows(operation : Operation) : boolean
+  {static} ~after(verdict : Verdict) : InspectionState
+}
+
+enum Operation {
+  RECORD
+  CLOSE
+  CANCEL
+  ABANDON
+  REOPEN
+  REASSIGN
+}
+
+enum Verdict {
+  PASS
+  FAIL
+  RETEST
+}
+
+enum Severity {
+  NONE
+  MINOR
+  MAJOR
+  CRITICAL
+  +isDefect() : boolean
+}
+
+class Lane <<record>> {
+  -number : int
+  -label : String
+}
+
+class CentreRules {
+  {static} +APPROVAL_NUMBER : String
+  {static} +RETEST_DEADLINE_DAYS : int
+}
+
+class Vehicle {
+  (figure 3)
+}
+class Inspector {
+  (figure 4)
+}
+class Checkpoint {
+  (figure 3)
+}
+Inspection "1" *-down-> "1..2" Report : <U+002D>reports {ordered}
+Report "1" *-right-> "0..*" ReportLine : <U+002D>lines
+Report "1" *-down-> "0..1" VerdictResult : <U+002D>result
+Inspection "0..*" -left-> "1" Lane : <U+002D>lane
+Vehicle "1" <-down- "0..*" Inspection : <U+002D>vehicle
+Inspector "1" <-down- "0..*" Inspection : <U+002D>inspector
+Inspection -right-> "1" InspectionState : <U+002D>state
+InspectionState -right-> "0..*" Operation : <U+002D>allowed
+ReportLine "0..*" -down-> "1" Checkpoint : <U+002D>point
+ReportLine "1" *-down-> "1" Finding : <U+002D>finding
+Inspection .down.> CentreRules
+VerdictResult -down-> "1" Verdict : <U+002D>verdict
+Finding -down-> "1" Severity : <U+002D>severity
+@enduml

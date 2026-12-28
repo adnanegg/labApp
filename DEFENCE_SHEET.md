@@ -1,0 +1,64 @@
+# Defence sheet (20 minutes)
+
+Rehearse at least once on the computer you will use on the day. Reload the database that morning (see README).
+
+**English bonus:** the subject requires the presentation *and* the answers to be in English. Rehearse the answers below aloud, in your own words.
+
+## Suggested plan
+
+| Minutes | What |
+|---|---|
+| 0–2 | The need: the two incidents (altered measurement, invoice without a verdict) |
+| 2–7 | Model: inspection, report, lines; vehicle and rule; adapters |
+| 7–9 | Closing sequence, five writes |
+| 9–17 | Application and the four demos |
+| 17–20 | Model/schema differences, limits, conclusion |
+
+## The four demos
+
+Keep a `cmd` window open in the project folder, with the README's `M` variable set.
+
+**1. Stopping the server.** Signed in as `hajar`, inspection 41, choose a point. Stop MySQL (XAMPP: *Stop*). Press `1`: "Failure" banner, red indicator, the screen stays open. Restart MySQL and enter the finding again: it goes through. The failure then appears in the manager's event log.
+
+**2. One write fails.** Beforehand, as `yassine`: record every point of inspection 40 (opacity with the device, 4 s), without closing.
+```
+%M% < sql\demo\check.sql
+%M% < sql\demo\invoice-failure.sql
+```
+Close: refused. Run `check.sql` again: same values as before. Then `%M% < sql\demo\end-failure.sql` and close: everything is recorded.
+
+**3. The longest processing.** As `hajar`, inspection 41, *Air brakes*, start the reading (8 to 20 s). Meanwhile, open another inspection and sort the list. Show *Interrupt* as well.
+
+**4. Forbidden operation.** As `yassine`, close inspection 40 a second time. As `manager`, *Event log* tab: a "Rule broken" line.
+
+## Likely questions
+
+**Why a composition between report and line, but not with the device?** The report creates the line, and the line disappears with it. The device exists beforehand and is used in other inspections.
+
+**Why is `Certification` a class?** Its two dates describe an inspector-device pair, not either of them alone.
+
+**Why inheritance for vehicles and an interface for devices?** Vehicles share attributes and a common core of points. Devices share only three operations.
+
+**Where do you add a category?** A subclass of `Vehicle`, a `CategoryProvider`, one line in `META-INF/services`. See `Motorcycle` in the tests.
+
+**How do you prevent a verdict from being changed?** There is no setter; `seal()` is visible only in the package and refuses a second call. An SQL trigger protects the recorded lines.
+
+**What happens if the power fails during closing?** Nothing is final before the `COMMIT`: the server rolls back when it restarts.
+
+**Where are connections opened and closed?** Only in `ConnectionSource`, with `try-with-resources`.
+
+**Why lock with `FOR UPDATE`?** Two receptionists can both read "no inspection" at the same time, then each open one. With the lock, the second waits and sees the first one's inspection.
+
+**SQL injection?** Every value goes through a `PreparedStatement` parameter, never through concatenation.
+
+**What changes to move to PostgreSQL?** The URL in `autovisa.properties` and the creation script.
+
+**How does interruption work?** The device checks `MeasurementMonitor.interruptionRequested()` during the measurement and stops by itself. The thread is never killed.
+
+**`Comparator`, `HashMap`: where?** `InspectionSort` and `DailyInspections`.
+
+**What did you assume?** See "Assumptions" in the report: immobilisation, opacity, scales, second failure.
+
+## Classes to be able to explain line by line
+
+`Inspection`, `Report`, `InspectionState`, `HeavyVehicleRule`, `InspectionService.close`, `ConnectionSource`, `DaoJdbc`, `BrakeTesterAdapter`, `MainWindow.execute`.

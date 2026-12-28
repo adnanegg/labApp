@@ -2,82 +2,82 @@ package ma.autovisa.service;
 
 import java.nio.file.Path;
 import java.time.Clock;
-import ma.autovisa.appareil.CataloguePilotes;
-import ma.autovisa.domaine.Utilisateur;
-import ma.autovisa.erreur.AutoVisaException;
-import ma.autovisa.erreur.AccesRefuseException;
-import ma.autovisa.persistance.AppareilDao;
-import ma.autovisa.persistance.CompteurDao;
-import ma.autovisa.persistance.DossierDao;
-import ma.autovisa.persistance.FactureDao;
-import ma.autovisa.persistance.UtilisateurDao;
-import ma.autovisa.persistance.UtilisateurDao.Compte;
-import ma.autovisa.persistance.VehiculeDao;
-import ma.autovisa.persistance.jdbc.AppareilDaoJdbc;
-import ma.autovisa.persistance.jdbc.CompteurDaoJdbc;
-import ma.autovisa.persistance.jdbc.DossierDaoJdbc;
-import ma.autovisa.persistance.jdbc.FactureDaoJdbc;
-import ma.autovisa.persistance.jdbc.JournalDaoJdbc;
-import ma.autovisa.persistance.jdbc.SourceConnexions;
-import ma.autovisa.persistance.jdbc.StatistiqueDaoJdbc;
-import ma.autovisa.persistance.jdbc.UtilisateurDaoJdbc;
-import ma.autovisa.persistance.jdbc.VehiculeDaoJdbc;
+import ma.autovisa.device.DriverCatalogue;
+import ma.autovisa.domain.User;
+import ma.autovisa.error.AccessRefusedException;
+import ma.autovisa.error.AutoVisaException;
+import ma.autovisa.persistence.CounterDao;
+import ma.autovisa.persistence.DeviceDao;
+import ma.autovisa.persistence.InspectionDao;
+import ma.autovisa.persistence.InvoiceDao;
+import ma.autovisa.persistence.UserDao;
+import ma.autovisa.persistence.UserDao.Account;
+import ma.autovisa.persistence.VehicleDao;
+import ma.autovisa.persistence.jdbc.ConnectionSource;
+import ma.autovisa.persistence.jdbc.CounterDaoJdbc;
+import ma.autovisa.persistence.jdbc.DeviceDaoJdbc;
+import ma.autovisa.persistence.jdbc.EventLogDaoJdbc;
+import ma.autovisa.persistence.jdbc.InspectionDaoJdbc;
+import ma.autovisa.persistence.jdbc.InvoiceDaoJdbc;
+import ma.autovisa.persistence.jdbc.StatisticsDaoJdbc;
+import ma.autovisa.persistence.jdbc.UserDaoJdbc;
+import ma.autovisa.persistence.jdbc.VehicleDaoJdbc;
 
 /**
- * Point d'assemblage : seule classe, hors du paquet jdbc, à connaître l'implémentation de la persistance.
- * Elle ouvre une session à la connexion d'un utilisateur.
+ * Assembly point: the only class outside the jdbc package that knows the persistence implementation.
+ * It opens a session when a user signs in.
  */
 public class Centre implements AutoCloseable {
-    private final SourceConnexions source;
-    private final Clock horloge;
-    private final CataloguePilotes pilotes;
-    private final GenerateurPdf generateur;
-    private final Journal journal;
-    private final VehiculeDao vehicules;
-    private final DossierDao dossiers;
-    private final UtilisateurDao utilisateurs;
-    private final AppareilDao equipement;
-    private final FactureDao factures;
-    private final CompteurDao compteurs;
+    private final ConnectionSource source;
+    private final Clock clock;
+    private final DriverCatalogue drivers;
+    private final PdfGenerator generator;
+    private final EventLog log;
+    private final VehicleDao vehicles;
+    private final InspectionDao inspections;
+    private final UserDao users;
+    private final DeviceDao equipment;
+    private final InvoiceDao invoices;
+    private final CounterDao counters;
 
-    public Centre(SourceConnexions source, Clock horloge, CataloguePilotes pilotes, Path repertoire) {
+    public Centre(ConnectionSource source, Clock clock, DriverCatalogue drivers, Path directory) {
         this.source = source;
-        this.horloge = horloge;
-        this.pilotes = pilotes;
-        this.generateur = new GenerateurPdf(repertoire.resolve("documents"));
-        this.journal = new Journal(new JournalDaoJdbc(source), repertoire.resolve("journal").resolve("autovisa.log"), horloge);
-        this.vehicules = new VehiculeDaoJdbc(source);
-        this.dossiers = new DossierDaoJdbc(source, vehicules);
-        this.utilisateurs = new UtilisateurDaoJdbc(source);
-        this.equipement = new AppareilDaoJdbc(source);
-        this.factures = new FactureDaoJdbc(source);
-        this.compteurs = new CompteurDaoJdbc(source);
+        this.clock = clock;
+        this.drivers = drivers;
+        this.generator = new PdfGenerator(directory.resolve("documents"));
+        this.log = new EventLog(new EventLogDaoJdbc(source), directory.resolve("log").resolve("autovisa.log"), clock);
+        this.vehicles = new VehicleDaoJdbc(source);
+        this.inspections = new InspectionDaoJdbc(source, vehicles);
+        this.users = new UserDaoJdbc(source);
+        this.equipment = new DeviceDaoJdbc(source);
+        this.invoices = new InvoiceDaoJdbc(source);
+        this.counters = new CounterDaoJdbc(source);
     }
 
-    /** Services de l'utilisateur connecté. */
-    public record Session(Utilisateur utilisateur, ServiceAccueil accueil, ServiceControle controle,
-                          ServiceDirection direction, ServiceConsultation consultation) { }
+    /** Services of the signed-in user. */
+    public record Session(User user, ReceptionService reception, InspectionService inspections,
+                          ManagementService management, QueryService queries) { }
 
-    public Session connecter(String identifiant, String motDePasse) {
+    public Session signIn(String username, String password) {
         try {
-            Compte compte = utilisateurs.trouverCompte(identifiant.strip())
-                    .filter(c -> MotDePasse.verifier(motDePasse, c.empreinte()))
-                    .orElseThrow(() -> new AccesRefuseException("Identifiant ou mot de passe incorrect."));
-            Utilisateur u = compte.utilisateur();
-            journal.action(u.nomComplet(), "Connexion", u.role().toString());
+            Account account = users.findAccount(username.strip())
+                    .filter(c -> Passwords.check(password, c.hash()))
+                    .orElseThrow(() -> new AccessRefusedException("Incorrect username or password."));
+            User u = account.user();
+            log.action(u.fullName(), "Sign in", u.role().toString());
             return new Session(u,
-                    new ServiceAccueil(u, journal, horloge, source, vehicules, dossiers, utilisateurs, equipement, compteurs),
-                    new ServiceControle(u, journal, horloge, source, dossiers, vehicules, utilisateurs, equipement, factures, compteurs, pilotes),
-                    new ServiceDirection(u, journal, horloge, source, dossiers, utilisateurs, equipement, new StatistiqueDaoJdbc(source)),
-                    new ServiceConsultation(u, journal, horloge, dossiers, factures, generateur));
+                    new ReceptionService(u, log, clock, source, vehicles, inspections, users, equipment, counters),
+                    new InspectionService(u, log, clock, source, inspections, vehicles, users, equipment, invoices, counters, drivers),
+                    new ManagementService(u, log, clock, source, inspections, users, equipment, new StatisticsDaoJdbc(source)),
+                    new QueryService(u, log, clock, inspections, invoices, generator));
         } catch (AutoVisaException e) {
-            journal.echec(identifiant, "Connexion", e);
+            log.failure(username, "Sign in", e);
             throw e;
         }
     }
 
-    public boolean baseJoignable() { return source.estJoignable(); }
-    public CataloguePilotes pilotes() { return pilotes; }
-    public Journal journal() { return journal; }
-    @Override public void close() { journal.close(); }
+    public boolean databaseReachable() { return source.isReachable(); }
+    public DriverCatalogue drivers() { return drivers; }
+    public EventLog log() { return log; }
+    @Override public void close() { log.close(); }
 }

@@ -1,0 +1,20 @@
+@startuml
+!include style.iuml
+skinparam packageStyle rectangle
+skinparam databaseBackgroundColor #FFFFFF
+skinparam databaseBorderColor #33505E
+rectangle "ui\nJavaFX screens, messages, background tasks" as I #E3EEF2
+rectangle "service\nrights, transactions, event log" as S #E3EEF2
+rectangle "domain\nbusiness rules" as D #FFF8E3
+rectangle "device\nmeasurement drivers" as A #E3EEF2
+rectangle "persistence\nDAO interfaces" as P #E3EEF2
+rectangle "persistence.jdbc\nSQL and connections" as J #E3EEF2
+database "MySQL, MariaDB\nor PostgreSQL" as B
+I -right-> S
+S -right-> P
+S -down-> D
+S -down-> A
+J -left-|> P
+J -right-> B
+P -down-> D
+@enduml

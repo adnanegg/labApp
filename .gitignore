@@ -1,6 +1,6 @@
 target/
 documents/
-journal/
+log/
 autovisa.properties
 *.jar
 .idea/

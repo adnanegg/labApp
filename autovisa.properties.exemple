@@ -1,6 +1,0 @@
-# Copier ce fichier sous le nom autovisa.properties, à côté de l'application, puis l'adapter.
-# Il n'est jamais livré avec le code. Variables équivalentes : AUTOVISA_DB_URL, AUTOVISA_DB_USER, AUTOVISA_DB_PASSWORD.
-db.url=jdbc:mysql://localhost:3306/autovisa?connectTimeout=3000&socketTimeout=30000&allowPublicKeyRetrieval=true&useSSL=false
-db.user=autovisa
-db.password=a_remplacer
-# PostgreSQL : db.url=jdbc:postgresql://localhost:5432/autovisa?connectTimeout=3

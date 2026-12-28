@@ -1,132 +1,132 @@
--- AUTO-VISA : schéma pour PostgreSQL 13 et plus.
--- Créer d'abord la base : createdb autovisa
--- Attention : ce script repart d'une base vide.
+-- AUTO-VISA: schema for PostgreSQL 13 and later.
+-- Create the database first: createdb autovisa
+-- Warning: this script starts again from an empty database.
 DROP SCHEMA public CASCADE;
 CREATE SCHEMA public;
 
-CREATE TABLE vehicule (
-  immatriculation VARCHAR(20)  NOT NULL PRIMARY KEY,
-  categorie       VARCHAR(10)  NOT NULL,
-  marque          VARCHAR(50)  NOT NULL,
-  modele          VARCHAR(50)  NOT NULL,
-  couleur         VARCHAR(30)  NOT NULL,
-  proprietaire    VARCHAR(100) NOT NULL,
-  date_validite   DATE
+CREATE TABLE vehicle (
+  plate_number VARCHAR(20)  NOT NULL PRIMARY KEY,
+  category     VARCHAR(10)  NOT NULL,
+  make         VARCHAR(50)  NOT NULL,
+  model        VARCHAR(50)  NOT NULL,
+  colour       VARCHAR(30)  NOT NULL,
+  owner        VARCHAR(100) NOT NULL,
+  valid_until  DATE
 );
 
-CREATE TABLE utilisateur (
-  id               SERIAL PRIMARY KEY,
-  identifiant      VARCHAR(40)  NOT NULL UNIQUE,
-  empreinte        VARCHAR(200) NOT NULL,
-  nom              VARCHAR(50)  NOT NULL,
-  prenom           VARCHAR(50)  NOT NULL,
+CREATE TABLE app_user (
+  id               SERIAL       PRIMARY KEY,
+  username         VARCHAR(40)  NOT NULL UNIQUE,
+  password_hash    VARCHAR(200) NOT NULL,
+  last_name        VARCHAR(50)  NOT NULL,
+  first_name       VARCHAR(50)  NOT NULL,
   role             VARCHAR(12)  NOT NULL,
-  compteur_visites INT          NOT NULL DEFAULT 0,
-  actif            BOOLEAN      NOT NULL DEFAULT TRUE
+  inspection_count INT          NOT NULL DEFAULT 0,
+  active           BOOLEAN      NOT NULL DEFAULT TRUE
 );
 
-CREATE TABLE appareil (
-  id             SERIAL PRIMARY KEY,
-  numero_serie   VARCHAR(40) NOT NULL UNIQUE,
-  designation    VARCHAR(80) NOT NULL,
-  code_pilote    VARCHAR(20) NOT NULL,
-  fin_etalonnage DATE        NOT NULL,
-  actif          BOOLEAN     NOT NULL DEFAULT TRUE
+CREATE TABLE device (
+  id               SERIAL      PRIMARY KEY,
+  serial_number    VARCHAR(40) NOT NULL UNIQUE,
+  description      VARCHAR(80) NOT NULL,
+  driver_code      VARCHAR(20) NOT NULL,
+  calibrated_until DATE        NOT NULL,
+  active           BOOLEAN     NOT NULL DEFAULT TRUE
 );
 
-CREATE TABLE habilitation (
-  inspecteur_id   INT  NOT NULL,
-  appareil_id     INT  NOT NULL,
-  date_obtention  DATE NOT NULL,
-  date_expiration DATE NOT NULL,
-  PRIMARY KEY (inspecteur_id, appareil_id),
-  FOREIGN KEY (inspecteur_id) REFERENCES utilisateur (id),
-  FOREIGN KEY (appareil_id)   REFERENCES appareil (id)
+CREATE TABLE certification (
+  inspector_id INT  NOT NULL,
+  device_id    INT  NOT NULL,
+  obtained_on  DATE NOT NULL,
+  expires_on   DATE NOT NULL,
+  PRIMARY KEY (inspector_id, device_id),
+  FOREIGN KEY (inspector_id) REFERENCES app_user (id),
+  FOREIGN KEY (device_id) REFERENCES device (id)
 );
 
-CREATE TABLE piste (
-  numero  INT         NOT NULL PRIMARY KEY,
-  libelle VARCHAR(30) NOT NULL
+CREATE TABLE lane (
+  number INT         NOT NULL PRIMARY KEY,
+  label  VARCHAR(30) NOT NULL
 );
 
-CREATE TABLE dossier (
-  numero          BIGINT      NOT NULL PRIMARY KEY,
-  immatriculation VARCHAR(20) NOT NULL,
-  inspecteur_id   INT         NOT NULL,
-  piste_numero    INT         NOT NULL,
-  date_ouverture  TIMESTAMP NOT NULL,
-  etat            VARCHAR(25) NOT NULL,
-  motif_fin       VARCHAR(255),
-  FOREIGN KEY (immatriculation) REFERENCES vehicule (immatriculation),
-  FOREIGN KEY (inspecteur_id)   REFERENCES utilisateur (id),
-  FOREIGN KEY (piste_numero)    REFERENCES piste (numero)
+CREATE TABLE inspection (
+  number       BIGINT      NOT NULL PRIMARY KEY,
+  plate_number VARCHAR(20) NOT NULL,
+  inspector_id INT         NOT NULL,
+  lane_number  INT         NOT NULL,
+  opened_at    TIMESTAMP   NOT NULL,
+  state        VARCHAR(25) NOT NULL,
+  end_reason   VARCHAR(255),
+  FOREIGN KEY (plate_number) REFERENCES vehicle (plate_number),
+  FOREIGN KEY (inspector_id) REFERENCES app_user (id),
+  FOREIGN KEY (lane_number) REFERENCES lane (number)
 );
-CREATE INDEX idx_dossier_ouverture ON dossier (date_ouverture);
-CREATE INDEX idx_dossier_etat      ON dossier (etat);
+CREATE INDEX idx_inspection_opened ON inspection (opened_at);
+CREATE INDEX idx_inspection_state ON inspection (state);
 
--- Composition : le procès-verbal et ses lignes disparaissent avec le dossier (CASCADE).
-CREATE TABLE proces_verbal (
-  numero_dossier BIGINT   NOT NULL,
-  rang           INT      NOT NULL,
-  date_cloture   TIMESTAMP,
-  verdict        VARCHAR(15),
-  immobilisation BOOLEAN  NOT NULL DEFAULT FALSE,
-  motif          VARCHAR(255),
-  PRIMARY KEY (numero_dossier, rang),
-  FOREIGN KEY (numero_dossier) REFERENCES dossier (numero) ON DELETE CASCADE
+-- Composition: the report and its lines disappear with the inspection (CASCADE).
+CREATE TABLE report (
+  inspection_number BIGINT  NOT NULL,
+  round             INT     NOT NULL,
+  closed_at         TIMESTAMP,
+  verdict           VARCHAR(15),
+  immobilised       BOOLEAN NOT NULL DEFAULT FALSE,
+  reason            VARCHAR(255),
+  PRIMARY KEY (inspection_number, round),
+  FOREIGN KEY (inspection_number) REFERENCES inspection (number) ON DELETE CASCADE
 );
-CREATE INDEX idx_pv_cloture ON proces_verbal (date_cloture);
+CREATE INDEX idx_report_closed ON report (closed_at);
 
--- Association : l'appareil et l'inspecteur survivent aux lignes qui les citent.
-CREATE TABLE ligne_controle (
-  numero_dossier BIGINT      NOT NULL,
-  rang           INT         NOT NULL,
-  code_point     VARCHAR(20) NOT NULL,
-  ordre          INT         NOT NULL,
-  gravite        VARCHAR(10) NOT NULL,
-  valeur         DOUBLE PRECISION,
-  observation    VARCHAR(255),
-  inspecteur_id  INT         NOT NULL,
-  appareil_id    INT,
-  horodatage     TIMESTAMP NOT NULL,
-  PRIMARY KEY (numero_dossier, rang, code_point),
-  FOREIGN KEY (numero_dossier, rang) REFERENCES proces_verbal (numero_dossier, rang) ON DELETE CASCADE,
-  FOREIGN KEY (inspecteur_id) REFERENCES utilisateur (id),
-  FOREIGN KEY (appareil_id)   REFERENCES appareil (id)
-);
-
-CREATE TABLE facture (
-  numero          BIGINT        NOT NULL PRIMARY KEY,
-  numero_dossier  BIGINT        NOT NULL,
-  rang            INT           NOT NULL,
-  date_emission   TIMESTAMP NOT NULL,
-  client          VARCHAR(100)  NOT NULL,
-  immatriculation VARCHAR(20)   NOT NULL,
-  designation     VARCHAR(100)  NOT NULL,
-  montant_ht      DECIMAL(10,2) NOT NULL,
-  UNIQUE (numero_dossier, rang),
-  FOREIGN KEY (numero_dossier, rang) REFERENCES proces_verbal (numero_dossier, rang)
+-- Association: the device and the inspector outlive the lines that mention them.
+CREATE TABLE report_line (
+  inspection_number BIGINT      NOT NULL,
+  round             INT         NOT NULL,
+  point_code        VARCHAR(20) NOT NULL,
+  position          INT         NOT NULL,
+  severity          VARCHAR(10) NOT NULL,
+  value             DOUBLE PRECISION,
+  notes             VARCHAR(255),
+  inspector_id      INT         NOT NULL,
+  device_id         INT,
+  recorded_at       TIMESTAMP   NOT NULL,
+  PRIMARY KEY (inspection_number, round, point_code),
+  FOREIGN KEY (inspection_number, round) REFERENCES report (inspection_number, round) ON DELETE CASCADE,
+  FOREIGN KEY (inspector_id) REFERENCES app_user (id),
+  FOREIGN KEY (device_id) REFERENCES device (id)
 );
 
-CREATE TABLE compteur (
-  nom    VARCHAR(20) NOT NULL PRIMARY KEY,
-  valeur BIGINT      NOT NULL
+CREATE TABLE invoice (
+  number            BIGINT        NOT NULL PRIMARY KEY,
+  inspection_number BIGINT        NOT NULL,
+  round             INT           NOT NULL,
+  issued_at         TIMESTAMP     NOT NULL,
+  customer          VARCHAR(100)  NOT NULL,
+  plate_number      VARCHAR(20)   NOT NULL,
+  description       VARCHAR(100)  NOT NULL,
+  amount_excl_tax   DECIMAL(10,2) NOT NULL,
+  UNIQUE (inspection_number, round),
+  FOREIGN KEY (inspection_number, round) REFERENCES report (inspection_number, round)
 );
 
-CREATE TABLE journal (
-  id          BIGSERIAL PRIMARY KEY,
-  horodatage  TIMESTAMP NOT NULL,
-  nature      VARCHAR(10)  NOT NULL,
-  utilisateur VARCHAR(100) NOT NULL,
+CREATE TABLE counter (
+  name  VARCHAR(20) NOT NULL PRIMARY KEY,
+  value BIGINT      NOT NULL
+);
+
+CREATE TABLE event_log (
+  id          BIGSERIAL    PRIMARY KEY,
+  recorded_at TIMESTAMP    NOT NULL,
+  kind        VARCHAR(10)  NOT NULL,
+  user_name   VARCHAR(100) NOT NULL,
   operation   VARCHAR(150) NOT NULL,
   detail      VARCHAR(500) NOT NULL
 );
-CREATE INDEX idx_journal_date ON journal (horodatage);
+CREATE INDEX idx_event_log_date ON event_log (recorded_at);
 
--- Dernier rempart : même hors de l'application, une valeur relevée ne se modifie pas.
-CREATE FUNCTION refuser_modification() RETURNS trigger LANGUAGE plpgsql AS $$
+-- Last safeguard: even outside the application, a recorded value cannot be changed.
+CREATE FUNCTION refuse_change() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  RAISE EXCEPTION 'Une ligne de controle enregistree ne se modifie plus';
+  RAISE EXCEPTION 'A recorded report line can no longer be changed';
 END $$;
-CREATE TRIGGER ligne_controle_figee BEFORE UPDATE ON ligne_controle
-  FOR EACH ROW EXECUTE FUNCTION refuser_modification();
+CREATE TRIGGER report_line_frozen BEFORE UPDATE ON report_line
+  FOR EACH ROW EXECUTE FUNCTION refuse_change();

@@ -27,34 +27,34 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
-import ma.autovisa.appareil.CataloguePilotes;
-import ma.autovisa.appareil.SuiviMesure;
-import ma.autovisa.domaine.Appareil;
-import ma.autovisa.domaine.DonneesVehicule;
-import ma.autovisa.domaine.Dossier;
-import ma.autovisa.domaine.EtatDossier;
-import ma.autovisa.domaine.Gravite;
-import ma.autovisa.domaine.Immatriculation;
-import ma.autovisa.domaine.Inspecteur;
-import ma.autovisa.domaine.Piste;
-import ma.autovisa.domaine.PointControle;
-import ma.autovisa.erreur.AccesRefuseException;
-import ma.autovisa.erreur.AppareilNonEtalonneException;
-import ma.autovisa.erreur.AutoVisaException;
-import ma.autovisa.erreur.BaseInjoignableException;
-import ma.autovisa.erreur.HabilitationInvalideException;
-import ma.autovisa.erreur.MesureInterrompueException;
-import ma.autovisa.erreur.PanneTechniqueException;
-import ma.autovisa.erreur.RegleMetierException;
-import ma.autovisa.erreur.SaisieInvalideException;
-import ma.autovisa.erreur.TransitionInterditeException;
-import ma.autovisa.erreur.VehiculeInconnuException;
-import ma.autovisa.persistance.JournalDao.Nature;
-import ma.autovisa.persistance.jdbc.SourceConnexions;
+import ma.autovisa.device.DriverCatalogue;
+import ma.autovisa.device.MeasurementMonitor;
+import ma.autovisa.domain.Checkpoint;
+import ma.autovisa.domain.Device;
+import ma.autovisa.domain.Inspection;
+import ma.autovisa.domain.InspectionState;
+import ma.autovisa.domain.Inspector;
+import ma.autovisa.domain.Lane;
+import ma.autovisa.domain.PlateNumber;
+import ma.autovisa.domain.Severity;
+import ma.autovisa.domain.VehicleData;
+import ma.autovisa.error.AccessRefusedException;
+import ma.autovisa.error.AutoVisaException;
+import ma.autovisa.error.BusinessRuleException;
+import ma.autovisa.error.DatabaseUnreachableException;
+import ma.autovisa.error.DeviceNotCalibratedException;
+import ma.autovisa.error.ForbiddenTransitionException;
+import ma.autovisa.error.InvalidCertificationException;
+import ma.autovisa.error.InvalidInputException;
+import ma.autovisa.error.MeasurementInterruptedException;
+import ma.autovisa.error.TechnicalFailureException;
+import ma.autovisa.error.UnknownVehicleException;
+import ma.autovisa.persistence.EventLogDao.Kind;
+import ma.autovisa.persistence.jdbc.ConnectionSource;
 import ma.autovisa.service.Centre;
 import ma.autovisa.service.Centre.Session;
-import ma.autovisa.service.JourneeDossiers;
-import ma.autovisa.service.TriDossiers;
+import ma.autovisa.service.DailyInspections;
+import ma.autovisa.service.InspectionSort;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,244 +62,244 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Essais sur une vraie base chargée avec donnees-demo.sql. Ils y écrivent : réservez-leur une base à part.
- * AUTOVISA_TEST_URL, AUTOVISA_TEST_USER et AUTOVISA_TEST_PASSWORD la désignent ; sans elles, ils sont ignorés.
+ * Tests on a real database loaded with demo-data.sql. They write to it: give them a separate database.
+ * AUTOVISA_TEST_URL, AUTOVISA_TEST_USER and AUTOVISA_TEST_PASSWORD point to it; without them, they are skipped.
  */
 @EnabledIfEnvironmentVariable(named = "AUTOVISA_TEST_URL", matches = ".+")
 class IntegrationTest {
-    private static final String URL = System.getenv("AUTOVISA_TEST_URL"), COMPTE = System.getenv("AUTOVISA_TEST_USER"),
+    private static final String URL = System.getenv("AUTOVISA_TEST_URL"), ACCOUNT = System.getenv("AUTOVISA_TEST_USER"),
             SECRET = System.getenv("AUTOVISA_TEST_PASSWORD");
-    private static final SuiviMesure SANS_SUIVI = new SuiviMesure() {
-        @Override public void progression(double fraction) { }
-        @Override public boolean interruptionDemandee() { return false; }
+    private static final MeasurementMonitor NO_MONITOR = new MeasurementMonitor() {
+        @Override public void progress(double fraction) { }
+        @Override public boolean interruptionRequested() { return false; }
     };
-    private static int suite = 0;
+    private static int counter = 0;
 
-    /** Horloge que l'essai peut avancer de soixante jours. */
-    private static final class HorlogeReglable extends Clock {
-        Duration avance = Duration.ZERO;
+    /** Clock that the test can move forward by sixty days. */
+    private static final class AdjustableClock extends Clock {
+        Duration offset = Duration.ZERO;
         @Override public ZoneId getZone() { return ZoneId.systemDefault(); }
         @Override public Clock withZone(ZoneId z) { return this; }
-        @Override public Instant instant() { return Instant.now().plus(avance); }
+        @Override public Instant instant() { return Instant.now().plus(offset); }
     }
 
-    @TempDir Path repertoire;
-    private final HorlogeReglable horloge = new HorlogeReglable();
+    @TempDir Path directory;
+    private final AdjustableClock clock = new AdjustableClock();
     private Centre centre;
-    private Session accueil, inspecteur, chef;
+    private Session reception, inspector, manager;
 
-    @BeforeEach void ouvrir() {
-        CataloguePilotes pilotes = new CataloguePilotes();
-        pilotes.ajouter(new AppareilDeTest.Fournisseur("OPACI_REG", "OPACITE"));
-        pilotes.ajouter(new AppareilDeTest.Fournisseur("BANC_SERIE", "FREINAGE"));
-        AppareilDeTest.valeur = 1.0;
-        centre = new Centre(new SourceConnexions(URL, COMPTE, SECRET), horloge, pilotes, repertoire);
-        accueil = centre.connecter("salma", "demo1234");
-        inspecteur = centre.connecter("yassine", "demo1234");
-        chef = centre.connecter("chef", "demo1234");
+    @BeforeEach void open() {
+        DriverCatalogue drivers = new DriverCatalogue();
+        drivers.add(new TestDevice.Provider("REG_SMOKE", "OPACITY"));
+        drivers.add(new TestDevice.Provider("SERIAL_BRAKE", "BRAKING"));
+        TestDevice.value = 1.0;
+        centre = new Centre(new ConnectionSource(URL, ACCOUNT, SECRET), clock, drivers, directory);
+        reception = centre.signIn("salma", "demo1234");
+        inspector = centre.signIn("yassine", "demo1234");
+        manager = centre.signIn("manager", "demo1234");
     }
 
-    @AfterEach void fermer() { centre.close(); }
+    @AfterEach void closeCentre() { centre.close(); }
 
-    private String nouvelleVoiture(String categorie) {
-        String immat = "T" + System.nanoTime() % 1_000_000_000L + "-" + (++suite);
-        accueil.accueil().enregistrerVehicule(categorie, new DonneesVehicule(new Immatriculation(immat), "Dacia", "Duster", "Vert", "Client d'essai", null));
-        return immat;
+    private String newCar(String category) {
+        String plate = "T" + System.nanoTime() % 1_000_000_000L + "-" + (++counter);
+        reception.reception().registerVehicle(category, new VehicleData(new PlateNumber(plate), "Dacia", "Duster", "Green", "Test customer", null));
+        return plate;
     }
 
-    private Dossier ouvrir(String categorie) { return accueil.accueil().ouvrirDossier(nouvelleVoiture(categorie), inspecteur.utilisateur().id(), new Piste(1, "Ligne 1")); }
+    private Inspection open(String category) { return reception.reception().openInspection(newCar(category), inspector.user().id(), new Lane(1, "Lane 1")); }
 
-    private Dossier controler(Dossier d, Gravite direction) {
-        for (PointControle p : d.pointsRestants()) {
-            if (p.estMesurable()) inspecteur.controle().releverMesure(d.numero(), p, inspecteur.controle().appareilsPour(p).get(0).id(), SANS_SUIVI);
-            else inspecteur.controle().saisirResultat(d.numero(), p, p.code().equals("DIRECTION") ? direction : Gravite.AUCUN, null);
+    private Inspection checkAll(Inspection inspection, Severity steering) {
+        for (Checkpoint p : inspection.remainingPoints()) {
+            if (p.isMeasurable()) inspector.inspections().takeMeasurement(inspection.number(), p, inspector.inspections().devicesFor(p).get(0).id(), NO_MONITOR);
+            else inspector.inspections().recordResult(inspection.number(), p, p.code().equals("STEERING") ? steering : Severity.NONE, null);
         }
-        return inspecteur.consultation().dossier(d.numero());
+        return inspector.queries().inspection(inspection.number());
     }
 
-    private static Object sql(String requete) throws SQLException {
-        try (Connection c = DriverManager.getConnection(URL, COMPTE, SECRET); Statement s = c.createStatement()) {
-            if (!s.execute(requete)) return s.getUpdateCount();
+    private static Object sql(String query) throws SQLException {
+        try (Connection c = DriverManager.getConnection(URL, ACCOUNT, SECRET); Statement s = c.createStatement()) {
+            if (!s.execute(query)) return s.getUpdateCount();
             try (ResultSet rs = s.getResultSet()) { return rs.next() ? rs.getObject(1) : null; }
         }
     }
 
-    @Test void parcoursNominalJusquauxDocuments() throws Exception {
-        Dossier d = controler(ouvrir("VL"), Gravite.AUCUN);
-        inspecteur.controle().cloturer(d.numero());
-        Dossier relu = accueil.consultation().dossier(d.numero());
-        assertEquals(EtatDossier.CLOTURE_FAVORABLE, relu.etat());
-        assertEquals(LocalDate.now().plusMonths(12), relu.vehicule().dateValidite());
-        assertEquals(5, relu.procesVerbalCourant().lignes().size());
-        var documents = accueil.consultation().documents(d.numero());
+    @Test void nominalPathUpToTheDocuments() throws Exception {
+        Inspection inspection = checkAll(open("LV"), Severity.NONE);
+        inspector.inspections().close(inspection.number());
+        Inspection reloaded = reception.queries().inspection(inspection.number());
+        assertEquals(InspectionState.CLOSED_PASS, reloaded.state());
+        assertEquals(LocalDate.now().plusMonths(12), reloaded.vehicle().validUntil());
+        assertEquals(5, reloaded.currentReport().lines().size());
+        var documents = reception.queries().documents(inspection.number());
         assertEquals(2, documents.size());
-        for (var doc : documents) assertTrue(Files.size(accueil.consultation().imprimer(doc)) > 1000);
-        assertThrows(TransitionInterditeException.class, () -> inspecteur.controle().cloturer(d.numero()));
+        for (var doc : documents) assertTrue(Files.size(reception.queries().print(doc)) > 1000);
+        assertThrows(ForbiddenTransitionException.class, () -> inspector.inspections().close(inspection.number()));
     }
 
-    @Test void siUneEcritureDeLaClotureEchoueAucuneNeReste() throws Exception {
-        Dossier d = controler(ouvrir("VL"), Gravite.AUCUN);
-        // La facture, dernière écriture, se heurtera à celle-ci (une seule par passage).
-        sql("INSERT INTO facture (numero, numero_dossier, rang, date_emission, client, immatriculation, designation, montant_ht) VALUES ("
-                + (1_000_000 + d.numero()) + ", " + d.numero() + ", 1, CURRENT_TIMESTAMP, 'x', 'x', 'x', 0)");
-        Object compteurAvant = sql("SELECT compteur_visites FROM utilisateur WHERE identifiant = 'yassine'");
-        Object factureAvant = sql("SELECT valeur FROM compteur WHERE nom = 'FACTURE'");
+    @Test void ifOneClosingWriteFailsNoneRemains() throws Exception {
+        Inspection inspection = checkAll(open("LV"), Severity.NONE);
+        // The invoice, the last write, will collide with this one (only one per round).
+        sql("INSERT INTO invoice (number, inspection_number, round, issued_at, customer, plate_number, description, amount_excl_tax) VALUES ("
+                + (1_000_000 + inspection.number()) + ", " + inspection.number() + ", 1, CURRENT_TIMESTAMP, 'x', 'x', 'x', 0)");
+        Object countBefore = sql("SELECT inspection_count FROM app_user WHERE username = 'yassine'");
+        Object invoiceBefore = sql("SELECT value FROM counter WHERE name = 'INVOICE'");
 
-        assertThrows(PanneTechniqueException.class, () -> inspecteur.controle().cloturer(d.numero()));
+        assertThrows(TechnicalFailureException.class, () -> inspector.inspections().close(inspection.number()));
 
-        Dossier relu = accueil.consultation().dossier(d.numero());
-        assertEquals(EtatDossier.EN_COURS, relu.etat());
-        assertNull(relu.procesVerbalCourant().resultat());
-        assertNull(relu.vehicule().dateValidite());
-        assertEquals(compteurAvant, sql("SELECT compteur_visites FROM utilisateur WHERE identifiant = 'yassine'"));
-        assertEquals(factureAvant, sql("SELECT valeur FROM compteur WHERE nom = 'FACTURE'"));
+        Inspection reloaded = reception.queries().inspection(inspection.number());
+        assertEquals(InspectionState.IN_PROGRESS, reloaded.state());
+        assertNull(reloaded.currentReport().result());
+        assertNull(reloaded.vehicle().validUntil());
+        assertEquals(countBefore, sql("SELECT inspection_count FROM app_user WHERE username = 'yassine'"));
+        assertEquals(invoiceBefore, sql("SELECT value FROM counter WHERE name = 'INVOICE'"));
 
-        sql("DELETE FROM facture WHERE numero = " + (1_000_000 + d.numero()));
-        assertEquals(EtatDossier.CLOTURE_FAVORABLE, inspecteur.controle().cloturer(d.numero()).etat());
+        sql("DELETE FROM invoice WHERE number = " + (1_000_000 + inspection.number()));
+        assertEquals(InspectionState.CLOSED_PASS, inspector.inspections().close(inspection.number()).state());
     }
 
-    @Test void apostropheEtInjectionSontDeSimplesValeurs() {
-        for (String saisie : List.of("123'A'6", "' OR '1'='1", "x'; DROP TABLE vehicule; --"))
-            assertThrows(RegleMetierException.class, () -> accueil.accueil().rechercherVehicule(saisie), saisie);
-        assertThrows(VehiculeInconnuException.class, () -> accueil.accueil().rechercherVehicule("' OR 1=1"));
-        assertNotNull(accueil.accueil().rechercherVehicule(" 12345 a 6 "));
+    @Test void apostropheAndInjectionAreJustValues() {
+        for (String input : List.of("123'A'6", "' OR '1'='1", "x'; DROP TABLE vehicle; --"))
+            assertThrows(BusinessRuleException.class, () -> reception.reception().findVehicle(input), input);
+        assertThrows(UnknownVehicleException.class, () -> reception.reception().findVehicle("' OR 1=1"));
+        assertNotNull(reception.reception().findVehicle(" 12345 a 6 "));
     }
 
-    @Test void deuxAgentsNeCreentQuUnDossier() throws Exception {
-        String immat = nouvelleVoiture("VL");
-        Session autre = centre.connecter("karim", "demo1234");
-        ExecutorService fils = Executors.newFixedThreadPool(2);
+    @Test void twoReceptionistsCreateOnlyOneInspection() throws Exception {
+        String plate = newCar("LV");
+        Session other = centre.signIn("karim", "demo1234");
+        ExecutorService threads = Executors.newFixedThreadPool(2);
         try {
-            Callable<Dossier> a = () -> accueil.accueil().ouvrirDossier(immat, inspecteur.utilisateur().id(), new Piste(1, ""));
-            Callable<Dossier> b = () -> autre.accueil().ouvrirDossier(immat, inspecteur.utilisateur().id(), new Piste(2, ""));
-            int reussites = 0;
-            for (Future<Dossier> f : fils.invokeAll(List.of(a, b))) {
-                try { f.get(); reussites++; } catch (java.util.concurrent.ExecutionException e) { assertInstanceOf(RegleMetierException.class, e.getCause()); }
+            Callable<Inspection> a = () -> reception.reception().openInspection(plate, inspector.user().id(), new Lane(1, ""));
+            Callable<Inspection> b = () -> other.reception().openInspection(plate, inspector.user().id(), new Lane(2, ""));
+            int successes = 0;
+            for (Future<Inspection> f : threads.invokeAll(List.of(a, b))) {
+                try { f.get(); successes++; } catch (java.util.concurrent.ExecutionException e) { assertInstanceOf(BusinessRuleException.class, e.getCause()); }
             }
-            assertEquals(1, reussites);
-            assertEquals(1, accueil.consultation().historique(immat).size());
-        } finally { fils.shutdown(); }
-        assertThrows(SaisieInvalideException.class, () -> accueil.accueil().enregistrerVehicule("VL",
-                new DonneesVehicule(new Immatriculation(immat), "Autre", "Autre", "Rouge", "Un autre nom", null)));
+            assertEquals(1, successes);
+            assertEquals(1, reception.queries().history(plate).size());
+        } finally { threads.shutdown(); }
+        assertThrows(InvalidInputException.class, () -> reception.reception().registerVehicle("LV",
+                new VehicleData(new PlateNumber(plate), "Other", "Other", "Red", "Another name", null)));
     }
 
-    @Test void cinqPostesOuvrentEnMemeTempsSansTrouNiDoublon() throws Exception {
-        List<String> plaques = java.util.stream.IntStream.range(0, 25).mapToObj(i -> nouvelleVoiture("VL")).toList();
-        ExecutorService fils = Executors.newFixedThreadPool(5);
+    @Test void fiveWorkstationsOpenAtOnceWithoutGapOrDuplicate() throws Exception {
+        List<String> plates = java.util.stream.IntStream.range(0, 25).mapToObj(i -> newCar("LV")).toList();
+        ExecutorService threads = Executors.newFixedThreadPool(5);
         try {
-            List<Callable<Long>> travaux = plaques.stream().<Callable<Long>>map(p ->
-                    () -> accueil.accueil().ouvrirDossier(p, inspecteur.utilisateur().id(), new Piste(1, "")).numero()).toList();
-            var numeros = new java.util.TreeSet<Long>();
-            for (Future<Long> f : fils.invokeAll(travaux)) numeros.add(f.get());
-            assertEquals(25, numeros.size());
-            assertEquals(24, numeros.last() - numeros.first());
-        } finally { fils.shutdown(); }
+            List<Callable<Long>> tasks = plates.stream().<Callable<Long>>map(p ->
+                    () -> reception.reception().openInspection(p, inspector.user().id(), new Lane(1, "")).number()).toList();
+            var numbers = new java.util.TreeSet<Long>();
+            for (Future<Long> f : threads.invokeAll(tasks)) numbers.add(f.get());
+            assertEquals(25, numbers.size());
+            assertEquals(24, numbers.last() - numbers.first());
+        } finally { threads.shutdown(); }
     }
 
-    @Test void contreVisitePuisCaducite() {
-        Dossier d = controler(ouvrir("VL"), Gravite.MAJEUR);
-        inspecteur.controle().cloturer(d.numero());
-        assertTrue(chef.direction().contreVisitesEnAttente().stream().anyMatch(r -> r.numero() == d.numero()));
-        Dossier rouvert = chef.direction().rouvrir(d.numero(), inspecteur.utilisateur().id());
-        assertEquals(List.of("DIRECTION"), rouvert.pointsRestants().stream().map(PointControle::code).toList());
-        controler(rouvert, Gravite.AUCUN);
-        assertEquals(EtatDossier.CLOTURE_FAVORABLE, inspecteur.controle().cloturer(d.numero()).etat());
-        assertEquals(4, accueil.consultation().documents(d.numero()).size());
+    @Test void retestThenLapse() {
+        Inspection inspection = checkAll(open("LV"), Severity.MAJOR);
+        inspector.inspections().close(inspection.number());
+        assertTrue(manager.management().pendingRetests().stream().anyMatch(r -> r.number() == inspection.number()));
+        Inspection reopened = manager.management().reopen(inspection.number(), inspector.user().id());
+        assertEquals(List.of("STEERING"), reopened.remainingPoints().stream().map(Checkpoint::code).toList());
+        checkAll(reopened, Severity.NONE);
+        assertEquals(InspectionState.CLOSED_PASS, inspector.inspections().close(inspection.number()).state());
+        assertEquals(4, reception.queries().documents(inspection.number()).size());
 
-        Dossier tardif = controler(ouvrir("VL"), Gravite.MAJEUR);
-        inspecteur.controle().cloturer(tardif.numero());
-        horloge.avance = Duration.ofDays(61);
-        assertThrows(TransitionInterditeException.class, () -> chef.direction().rouvrir(tardif.numero(), inspecteur.utilisateur().id()));
-        chef.direction().contreVisitesEnAttente();
-        assertEquals(EtatDossier.CADUC, chef.consultation().dossier(tardif.numero()).etat());
-        assertNotNull(accueil.accueil().ouvrirDossier(tardif.vehicule().immatriculation().valeur(), inspecteur.utilisateur().id(), new Piste(1, "")));
+        Inspection late = checkAll(open("LV"), Severity.MAJOR);
+        inspector.inspections().close(late.number());
+        clock.offset = Duration.ofDays(61);
+        assertThrows(ForbiddenTransitionException.class, () -> manager.management().reopen(late.number(), inspector.user().id()));
+        manager.management().pendingRetests();
+        assertEquals(InspectionState.LAPSED, manager.queries().inspection(late.number()).state());
+        assertNotNull(reception.reception().openInspection(late.vehicle().plateNumber().value(), inspector.user().id(), new Lane(1, "")));
     }
 
-    @Test void mesuresRefuseesOuInterrompues() {
-        Dossier d = ouvrir("VL");
-        PointControle opacite = d.pointsAControler().stream().filter(PointControle::estMesurable).findFirst().orElseThrow();
-        List<Appareil> opacimetres = inspecteur.controle().appareilsPour(opacite);
-        Appareil bon = opacimetres.stream().filter(a -> a.numeroSerie().equals("OP-1187")).findFirst().orElseThrow();
-        Appareil echu = opacimetres.stream().filter(a -> a.numeroSerie().equals("OP-0412")).findFirst().orElseThrow();
-        assertThrows(AppareilNonEtalonneException.class, () -> inspecteur.controle().releverMesure(d.numero(), opacite, echu.id(), SANS_SUIVI));
-        Session mehdi = centre.connecter("mehdi", "demo1234"); // habilitation périmée
-        assertThrows(HabilitationInvalideException.class, () -> mehdi.controle().releverMesure(d.numero(), opacite, bon.id(), SANS_SUIVI));
+    @Test void measurementsRefusedOrInterrupted() {
+        Inspection inspection = open("LV");
+        Checkpoint opacity = inspection.pointsToCheck().stream().filter(Checkpoint::isMeasurable).findFirst().orElseThrow();
+        List<Device> smokeMeters = inspector.inspections().devicesFor(opacity);
+        Device goodMeter = smokeMeters.stream().filter(a -> a.serialNumber().equals("OP-1187")).findFirst().orElseThrow();
+        Device expired = smokeMeters.stream().filter(a -> a.serialNumber().equals("OP-0412")).findFirst().orElseThrow();
+        assertThrows(DeviceNotCalibratedException.class, () -> inspector.inspections().takeMeasurement(inspection.number(), opacity, expired.id(), NO_MONITOR));
+        Session mehdi = centre.signIn("mehdi", "demo1234"); // expired certification
+        assertThrows(InvalidCertificationException.class, () -> mehdi.inspections().takeMeasurement(inspection.number(), opacity, goodMeter.id(), NO_MONITOR));
         AtomicBoolean stop = new AtomicBoolean();
-        assertThrows(MesureInterrompueException.class, () -> inspecteur.controle().releverMesure(d.numero(), opacite, bon.id(), new SuiviMesure() {
-            @Override public void progression(double f) { stop.set(true); }
-            @Override public boolean interruptionDemandee() { return stop.get(); }
+        assertThrows(MeasurementInterruptedException.class, () -> inspector.inspections().takeMeasurement(inspection.number(), opacity, goodMeter.id(), new MeasurementMonitor() {
+            @Override public void progress(double f) { stop.set(true); }
+            @Override public boolean interruptionRequested() { return stop.get(); }
         }));
-        assertEquals(EtatDossier.OUVERT, accueil.consultation().dossier(d.numero()).etat());
-        assertThrows(SaisieInvalideException.class, () -> inspecteur.controle().saisirResultat(d.numero(), opacite, Gravite.AUCUN, ""));
+        assertEquals(InspectionState.OPEN, reception.queries().inspection(inspection.number()).state());
+        assertThrows(InvalidInputException.class, () -> inspector.inspections().recordResult(inspection.number(), opacity, Severity.NONE, ""));
     }
 
-    @Test void uneValeurNeSeModifiePasMemeDirectementEnBase() {
-        Dossier d = controler(ouvrir("VL"), Gravite.AUCUN);
-        assertThrows(SQLException.class, () -> sql("UPDATE ligne_controle SET gravite = 'AUCUN' WHERE numero_dossier = " + d.numero()));
-        assertThrows(TransitionInterditeException.class,
-                () -> inspecteur.controle().saisirResultat(d.numero(), d.pointsAControler().get(0), Gravite.MAJEUR, null));
+    @Test void aValueCannotChangeEvenDirectlyInTheDatabase() {
+        Inspection inspection = checkAll(open("LV"), Severity.NONE);
+        assertThrows(SQLException.class, () -> sql("UPDATE report_line SET severity = 'NONE' WHERE inspection_number = " + inspection.number()));
+        assertThrows(ForbiddenTransitionException.class,
+                () -> inspector.inspections().recordResult(inspection.number(), inspection.pointsToCheck().get(0), Severity.MAJOR, null));
     }
 
-    @Test void supprimerUnDossierNeSupprimePasLAppareil() throws Exception {
-        Dossier d = controler(ouvrir("VL"), Gravite.AUCUN);
-        Object appareils = sql("SELECT COUNT(*) FROM appareil");
-        sql("DELETE FROM dossier WHERE numero = " + d.numero());
-        assertEquals(0, ((Number) sql("SELECT COUNT(*) FROM ligne_controle WHERE numero_dossier = " + d.numero())).intValue());
-        assertEquals(appareils, sql("SELECT COUNT(*) FROM appareil"));
+    @Test void deletingAnInspectionKeepsTheDevice() throws Exception {
+        Inspection inspection = checkAll(open("LV"), Severity.NONE);
+        Object devices = sql("SELECT COUNT(*) FROM device");
+        sql("DELETE FROM inspection WHERE number = " + inspection.number());
+        assertEquals(0, ((Number) sql("SELECT COUNT(*) FROM report_line WHERE inspection_number = " + inspection.number())).intValue());
+        assertEquals(devices, sql("SELECT COUNT(*) FROM device"));
     }
 
-    @Test void chacunSesDroits() {
-        Dossier d = ouvrir("VL");
-        assertThrows(AccesRefuseException.class, () -> inspecteur.accueil().annulerDossier(d.numero(), "x"));
-        assertThrows(AccesRefuseException.class, () -> accueil.direction().journal(null));
-        assertThrows(AccesRefuseException.class, () -> chef.controle().cloturer(d.numero()));
-        assertThrows(AccesRefuseException.class, () -> centre.connecter("chef", "mauvais"));
-        controler(d, Gravite.AUCUN);
-        Session hajar = centre.connecter("hajar", "demo1234");
-        assertThrows(AccesRefuseException.class, () -> hajar.controle().cloturer(d.numero()));
-        chef.direction().reaffecter(d.numero(), hajar.utilisateur().id());
-        assertEquals(EtatDossier.CLOTURE_FAVORABLE, hajar.controle().cloturer(d.numero()).etat());
+    @Test void everyoneHasTheirOwnRights() {
+        Inspection inspection = open("LV");
+        assertThrows(AccessRefusedException.class, () -> inspector.reception().cancelInspection(inspection.number(), "x"));
+        assertThrows(AccessRefusedException.class, () -> reception.management().log(null));
+        assertThrows(AccessRefusedException.class, () -> manager.inspections().close(inspection.number()));
+        assertThrows(AccessRefusedException.class, () -> centre.signIn("manager", "bad"));
+        checkAll(inspection, Severity.NONE);
+        Session hajar = centre.signIn("hajar", "demo1234");
+        assertThrows(AccessRefusedException.class, () -> hajar.inspections().close(inspection.number()));
+        manager.management().reassign(inspection.number(), hajar.user().id());
+        assertEquals(InspectionState.CLOSED_PASS, hajar.inspections().close(inspection.number()).state());
     }
 
-    @Test void leJournalDistinguePanneEtRegle() throws Exception {
-        assertThrows(VehiculeInconnuException.class, () -> accueil.accueil().rechercherVehicule("INTROUVABLE-1"));
+    @Test void theLogTellsFailuresFromRules() throws Exception {
+        assertThrows(UnknownVehicleException.class, () -> reception.reception().findVehicle("MISSING-1"));
         centre.close();
-        assertTrue(chef.direction().journal(Nature.REGLE).stream().anyMatch(e -> e.detail().contains("INTROUVABLE-1")));
-        assertTrue(Files.readString(repertoire.resolve("journal/autovisa.log")).contains("REGLE"));
+        assertTrue(manager.management().log(Kind.RULE).stream().anyMatch(e -> e.detail().contains("MISSING-1")));
+        assertTrue(Files.readString(directory.resolve("log/autovisa.log")).contains("RULE"));
     }
 
-    @Test void baseArreteeDonneUneErreurClaire() throws Exception {
-        String fermee = URL.replaceFirst(":(\\d+)/", ":1/");
-        try (Centre horsLigne = new Centre(new SourceConnexions(fermee, COMPTE, SECRET), horloge, new CataloguePilotes(), repertoire.resolve("hl"))) {
-            AutoVisaException e = assertThrows(BaseInjoignableException.class, () -> horsLigne.connecter("salma", "demo1234"));
-            assertTrue(e.getMessage().contains("injoignable"));
+    @Test void databaseDownGivesAClearError() throws Exception {
+        String closedUrl = URL.replaceFirst(":(\\d+)/", ":1/");
+        try (Centre offline = new Centre(new ConnectionSource(closedUrl, ACCOUNT, SECRET), clock, new DriverCatalogue(), directory.resolve("offline"))) {
+            AutoVisaException e = assertThrows(DatabaseUnreachableException.class, () -> offline.signIn("salma", "demo1234"));
+            assertTrue(e.getMessage().contains("unreachable"));
         }
-        assertTrue(Files.readString(repertoire.resolve("hl/journal/autovisa.log")).contains("PANNE"));
+        assertTrue(Files.readString(directory.resolve("offline/log/autovisa.log")).contains("FAILURE"));
     }
 
-    @Test void listeDuJourTrieeEtIndexee() {
-        Dossier d = ouvrir("PL");
-        JourneeDossiers jour = chef.consultation().duJour();
-        assertEquals("PL", jour.trouver(d.numero()).orElseThrow().categorie());
-        assertFalse(jour.trouver(-1).isPresent());
-        var plaques = jour.trier(TriDossiers.IMMATRICULATION).stream().map(r -> r.immatriculation()).toList();
-        assertEquals(plaques.stream().sorted().toList(), plaques);
+    @Test void dailyListSortedAndIndexed() {
+        Inspection inspection = open("HV");
+        DailyInspections day = manager.queries().todaysInspections();
+        assertEquals("HV", day.find(inspection.number()).orElseThrow().category());
+        assertFalse(day.find(-1).isPresent());
+        var plates = day.sortBy(InspectionSort.PLATE).stream().map(r -> r.plateNumber()).toList();
+        assertEquals(plates.stream().sorted().toList(), plates);
     }
 
-    @Test void gestionDuChefEtReleveMensuel() {
-        String serie = "S" + System.nanoTime();
-        chef.direction().ajouterAppareil(serie, "Opacimètre neuf", "OPACI_REG", LocalDate.now().plusYears(1));
-        Appareil neuf = chef.direction().appareils().stream().filter(a -> a.numeroSerie().equals(serie)).findFirst().orElseThrow();
-        chef.direction().ajouterInspecteur("i" + serie, "motdepasse", "Neuf", "Inspecteur");
-        Inspecteur recrue = chef.direction().inspecteurs().stream().filter(i -> i.identifiant().equals("i" + serie)).findFirst().orElseThrow();
-        chef.direction().habiliter(recrue.id(), neuf, LocalDate.now(), LocalDate.now().plusYears(1));
-        chef.direction().habiliter(recrue.id(), neuf, LocalDate.now(), LocalDate.now().plusYears(2)); // renouvellement
-        recrue = chef.direction().inspecteurs().stream().filter(i -> i.identifiant().equals("i" + serie)).findFirst().orElseThrow();
-        assertEquals(1, recrue.habilitations().size());
-        chef.direction().retirerAppareil(neuf);
-        chef.direction().retirerInspecteur(recrue);
-        inspecteur.controle().cloturer(controler(ouvrir("VL"), Gravite.MAJEUR).numero());
-        var releve = chef.direction().releveMensuel(YearMonth.now());
-        assertTrue(releve.totalVisites() > 0 && releve.tauxContreVisite() > 0 && releve.tauxContreVisite() <= 1);
+    @Test void managerTasksAndMonthlyStatement() {
+        String serial = "S" + System.nanoTime();
+        manager.management().addDevice(serial, "New smoke meter", "REG_SMOKE", LocalDate.now().plusYears(1));
+        Device newDevice = manager.management().devices().stream().filter(a -> a.serialNumber().equals(serial)).findFirst().orElseThrow();
+        manager.management().addInspector("i" + serial, "longpassword", "New", "Inspector");
+        Inspector recruit = manager.management().inspectors().stream().filter(i -> i.username().equals("i" + serial)).findFirst().orElseThrow();
+        manager.management().certify(recruit.id(), newDevice, LocalDate.now(), LocalDate.now().plusYears(1));
+        manager.management().certify(recruit.id(), newDevice, LocalDate.now(), LocalDate.now().plusYears(2)); // renewal
+        recruit = manager.management().inspectors().stream().filter(i -> i.username().equals("i" + serial)).findFirst().orElseThrow();
+        assertEquals(1, recruit.certifications().size());
+        manager.management().removeDevice(newDevice);
+        manager.management().removeInspector(recruit);
+        inspector.inspections().close(checkAll(open("LV"), Severity.MAJOR).number());
+        var statement = manager.management().monthlyStatement(YearMonth.now());
+        assertTrue(statement.totalInspections() > 0 && statement.retestRate() > 0 && statement.retestRate() <= 1);
     }
 }

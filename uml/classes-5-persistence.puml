@@ -1,0 +1,108 @@
+@startuml
+!include style.iuml
+skinparam nodesep 18
+skinparam ranksep 34
+package "persistence" {
+interface Transactions {
+  +execute(work : Supplier<T>) : T
+}
+
+interface VehicleDao {
+  +find(plateNumber : PlateNumber) : Optional<Vehicle>
+  +update(vehicle : Vehicle)
+  +lock(plateNumber : PlateNumber) : Optional<Vehicle>
+  +insert(vehicle : Vehicle)
+}
+
+interface InspectionDao {
+  +saveVerdict(report : Report)
+  +find(number : long) : Optional<Inspection>
+  +history(plateNumber : PlateNumber) : List<InspectionSummary>
+  +insertReport(report : Report)
+  +activeInspection(plateNumber : PlateNumber) : Optional<Long>
+  +update(inspection : Inspection)
+  +lock(number : long) : Optional<Inspection>
+  +insert(inspection : Inspection)
+  +insertLine(report : Report, line : ReportLine)
+  +lapseOverdue(closedBefore : LocalDateTime) : int
+  +awaitingRetest() : List<InspectionSummary>
+  +ofDay(day : LocalDate) : List<InspectionSummary>
+}
+
+interface UserDao {
+  +removeCertification(certification : Certification)
+  +deactivate(id : int)
+  +saveCertification(certification : Certification)
+  +inspectors() : List<Inspector>
+  +incrementCount(inspector : Inspector)
+  {method} +insertInspector(username : String, hash : String, lastName : String,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>firstName : String)
+  +findAccount(username : String) : Optional<Account>
+  +inspector(id : int) : Optional<Inspector>
+}
+
+interface DeviceDao {
+  +find(id : int) : Optional<Device>
+  +updateCalibration(id : int, calibratedUntil : LocalDate)
+  {method} +insert(serialNumber : String, description : String, driverCode : String,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>calibratedUntil : LocalDate)
+  +inventory() : List<Device>
+  +remove(id : int)
+  +lanes() : List<Lane>
+}
+
+interface InvoiceDao {
+  +ofInspection(inspectionNumber : long) : List<Invoice>
+  +insert(invoice : Invoice)
+}
+
+interface CounterDao {
+  {static} +INSPECTION : String
+  {static} +INVOICE : String
+  +next(name : String) : long
+}
+
+interface EventLogDao {
+  +insert(entry : Entry)
+  +latest(kind : Kind, maximum : int) : List<Entry>
+}
+
+interface StatisticsDao {
+  +ofMonth(month : YearMonth) : List<Row>
+}
+
+}
+package "persistence.jdbc" {
+class ConnectionSource {
+  -url : String
+  -user : String
+  -password : String
+  -currentTransaction : ThreadLocal<Connection>
+  +ConnectionSource(url : String, user : String, password : String)
+  {static} +fromConfiguration() : ConnectionSource
+  ~withConnection(work : Work<T>) : T
+  +execute(work : Supplier<T>) : T
+  +isReachable() : boolean
+}
+
+abstract class DaoJdbc {
+  #list(sql : String, reader : RowReader<T>, parameters : Object[]) : List<T>
+  #write(sql : String, parameters : Object[]) : int
+}
+class "...DaoJdbc (8 classes)" as Jdbc {
+  one per interface ...Dao
+}
+}
+VehicleDao -[hidden]right- InspectionDao
+InspectionDao -[hidden]right- UserDao
+UserDao -[hidden]right- EventLogDao
+VehicleDao -[hidden]down- Transactions
+InspectionDao -[hidden]down- CounterDao
+UserDao -[hidden]down- DeviceDao
+EventLogDao -[hidden]down- StatisticsDao
+CounterDao -[hidden]left- InvoiceDao
+Transactions <|.. ConnectionSource
+DaoJdbc -left-> "1" ConnectionSource : <U+002D>source
+DaoJdbc <|-left- Jdbc
+Jdbc ..|> CounterDao
+@enduml

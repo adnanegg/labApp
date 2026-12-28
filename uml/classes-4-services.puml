@@ -2,114 +2,113 @@
 !include style.iuml
 skinparam nodesep 18
 skinparam ranksep 34
-package "ihm" {
-class EcranAccueil {
-  +actualiser()
-  -ouvrirDossier(immat : String, bouton : Button)
-  -rechercher()
-  -annuler()
+package "ui" {
+class ReceptionScreen {
+  +refresh()
+  -cancel()
+  -openInspection(plate : String, button : Button)
+  -search()
 }
 
-class EcranControle {
-  +actualiser()
-  -saisir()
-  -interrompre()
-  -relever()
-  -cloturer()
-  -abandonner()
+class LaneScreen {
+  +refresh()
+  -enterFinding()
+  -abandon()
+  -close()
+  -takeReading()
+  -interrupt()
 }
 
-class EcranDirection {
-  +actualiser()
-  -ajouterAppareil()
-  -habiliter()
-  -ajouterInspecteur()
-  -etalonner()
+class ManagementScreen {
+  +refresh()
+  -calibrate()
+  -addDevice()
+  -certify()
+  -addInspector()
 }
 
 }
 package "service" {
-class ServiceAccueil {
-  +enregistrerVehicule(categorie : String, donnees : DonneesVehicule) : Vehicule
-  +rechercherVehicule(saisie : String) : Vehicule
-  {method} +actualiserVehicule(immatriculation : String, couleur : String,
-  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>proprietaire : String) : Vehicule
-  {method} +ouvrirDossier(immatriculation : String, inspecteurId : int,
-  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>piste : Piste) : Dossier
-  +annulerDossier(numero : long, motif : String)
-  +inspecteurs() : List<Inspecteur>
-  +pistes() : List<Piste>
+class ReceptionService {
+  +cancelInspection(number : long, reason : String)
+  +inspectors() : List<Inspector>
+  +registerVehicle(category : String, data : VehicleData) : Vehicle
+  +updateVehicle(plateNumber : String, colour : String, owner : String) : Vehicle
+  {method} +openInspection(plateNumber : String, inspectorId : int,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>lane : Lane) : Inspection
+  +findVehicle(input : String) : Vehicle
+  +lanes() : List<Lane>
 }
 
-class ServiceControle {
-  {method} +saisirResultat(numero : long, point : PointControle, gravite : Gravite,
-  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>observation : String) : Dossier
-  {method} +releverMesure(numero : long, point : PointControle, appareilId : int,
-  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>suivi : SuiviMesure) : Dossier
-  +appareilsPour(point : PointControle) : List<Appareil>
-  +cloturer(numero : long) : Dossier
-  +abandonner(numero : long, motif : String) : Dossier
+class InspectionService {
+  +abandon(number : long, reason : String) : Inspection
+  {method} +takeMeasurement(number : long, point : Checkpoint, deviceId : int,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>monitor : MeasurementMonitor) : Inspection
+  {method} +recordResult(number : long, point : Checkpoint, severity : Severity,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>notes : String) : Inspection
+  +devicesFor(point : Checkpoint) : List<Device>
+  +close(number : long) : Inspection
 }
 
-class ServiceDirection {
-  {method} +ajouterAppareil(numeroSerie : String, designation : String,
-  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>codePilote : String, finEtalonnage : LocalDate)
-  {method} +habiliter(inspecteurId : int, appareil : Appareil, obtention : LocalDate,
+class ManagementService {
+  +removeCertification(certification : Certification)
+  +devices() : List<Device>
+  +monthlyStatement(month : YearMonth) : MonthlyStatement
+  +inspectors() : List<Inspector>
+  {method} +addDevice(serialNumber : String, description : String,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>driverCode : String, calibratedUntil : LocalDate)
+  +log(kind : Kind) : List<Entry>
+  +updateCalibration(device : Device, end : LocalDate)
+  +reassign(number : long, inspectorId : int) : Inspection
+  +pendingRetests() : List<InspectionSummary>
+  +removeInspector(inspector : Inspector)
+  +reopen(number : long, inspectorId : int) : Inspection
+  {method} +certify(inspectorId : int, device : Device, obtained : LocalDate,
   {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>expiration : LocalDate)
-  +retirerHabilitation(h : Habilitation)
-  +retirerInspecteur(i : Inspecteur)
-  +retirerAppareil(a : Appareil)
-  +rouvrir(numero : long, inspecteurId : int) : Dossier
-  {method} +ajouterInspecteur(identifiant : String, motDePasse : String, nom : String,
-  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>prenom : String)
-  +majEtalonnage(a : Appareil, fin : LocalDate)
-  +contreVisitesEnAttente() : List<ResumeDossier>
-  +releveMensuel(mois : YearMonth) : ReleveMensuel
-  +reaffecter(numero : long, inspecteurId : int) : Dossier
-  +appareils() : List<Appareil>
-  +journal(nature : Nature) : List<Entree>
-  +inspecteurs() : List<Inspecteur>
+  +removeDevice(device : Device)
+  {method} +addInspector(username : String, password : String, lastName : String,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>firstName : String)
 }
 
-class ServiceConsultation {
-  +duJour() : JourneeDossiers
-  +historique(immatriculation : String) : List<ResumeDossier>
-  +dossier(numero : long) : Dossier
-  +imprimer(document : Imprimable) : Path
-  +documents(numero : long) : List<Imprimable>
+class QueryService {
+  +history(plateNumber : String) : List<InspectionSummary>
+  +inspection(number : long) : Inspection
+  +todaysInspections() : DailyInspections
+  +print(document : Printable) : Path
+  +documents(number : long) : List<Printable>
 }
 
-abstract class ServiceProtege {
-  #horloge : Clock
-  ~ServiceProtege(utilisateur : Utilisateur, journal : Journal, horloge : Clock)
-  #maintenant() : LocalDateTime
-  #proteger(operation : String, roles : List<Role>, travail : Supplier<T>) : T
-  #tracer(operation : String, detail : String)
-  #aujourdhui() : LocalDate
+abstract class GuardedService {
+  #clock : Clock
+  ~GuardedService(user : User, log : EventLog, clock : Clock)
+  #guard(operation : String, roles : List<Role>, work : Supplier<T>) : T
+  #now() : LocalDateTime
+  #today() : LocalDate
+  #trace(operation : String, detail : String)
 }
 
-class Journal {
-  +echec(utilisateur : String, operation : String, e : Throwable)
+class EventLog {
+  +failure(user : String, operation : String, e : Throwable)
   +close()
-  +dernieres(nature : Nature) : List<Entree>
-  +action(utilisateur : String, operation : String, detail : String)
+  +action(user : String, operation : String, detail : String)
+  +latest(kind : Kind) : List<Entry>
 }
 
 }
-EcranAccueil --> "1" ServiceAccueil
-EcranControle --> "1" ServiceControle
-EcranDirection --> "1" ServiceDirection
-EcranAccueil ..> ServiceConsultation
-EcranControle ..> ServiceConsultation
-EcranDirection ..> ServiceConsultation
-ServiceAccueil --|> ServiceProtege
-ServiceControle --|> ServiceProtege
-ServiceDirection --|> ServiceProtege
-ServiceConsultation --|> ServiceProtege
-ServiceProtege -right-> "1" Journal : <U+002D>journal
-class "persistance" as Pers <<package>> {
+ReceptionScreen --> "1" ReceptionService
+LaneScreen --> "1" InspectionService
+ManagementScreen --> "1" ManagementService
+ReceptionScreen ..> QueryService
+LaneScreen ..> QueryService
+ManagementScreen ..> QueryService
+ReceptionService --|> GuardedService
+InspectionService --|> GuardedService
+ManagementService --|> GuardedService
+QueryService --|> GuardedService
+GuardedService -right-> "1" EventLog : <U+002D>log
+class "persistence" as Pers <<package>> {
   (figure 6)
 }
-Journal ..> Pers
-ServiceProtege ..> Pers
+EventLog ..> Pers
+GuardedService ..> Pers
 @enduml

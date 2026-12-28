@@ -2,63 +2,63 @@
 !include style.iuml
 skinparam nodesep 40
 skinparam ranksep 40
-interface Imprimable {
-  +versDocument() : DocumentImprimable
-  +nomFichier() : String
+interface Printable {
+  +toDocument() : PrintableDocument
+  +fileName() : String
 }
 
-class Facture <<record>> {
-  -numero : long
-  -numeroDossier : long
-  -rang : int
+class Invoice <<record>> {
+  -number : long
+  -inspectionNumber : long
+  -round : int
   -date : LocalDateTime
-  -client : String
-  -immatriculation : String
-  -designation : String
-  -montantHt : BigDecimal
-  {static} +TAUX_TVA : BigDecimal
-  +versDocument() : DocumentImprimable
-  +nomFichier() : String
-  +montantTva() : BigDecimal
-  +montantTtc() : BigDecimal
+  -customer : String
+  -plateNumber : String
+  -description : String
+  -amountExclTax : BigDecimal
+  {static} +VAT_RATE : BigDecimal
+  +vatAmount() : BigDecimal
+  +toDocument() : PrintableDocument
+  +amountInclTax() : BigDecimal
+  +fileName() : String
 }
 
-class DocumentImprimable <<record>> {
-  -titre : String
+class PrintableDocument <<record>> {
+  -title : String
   -reference : String
-  -entete : List<Champ>
-  -colonnes : List<String>
-  -lignes : List<List<String>>
-  -pied : List<Champ>
+  -header : List<Field>
+  -columns : List<String>
+  -lines : List<List<String>>
+  -footer : List<Field>
 }
 
-class ReleveMensuel <<record>> {
-  -mois : YearMonth
-  -lignes : List<Ligne>
-  +versDocument() : DocumentImprimable
-  {static} +pourcentage(taux : double) : String
-  +tauxContreVisite() : double
-  +nomFichier() : String
-  +totalVisites() : int
+class MonthlyStatement <<record>> {
+  -month : YearMonth
+  -lines : List<Row>
+  +totalInspections() : int
+  +toDocument() : PrintableDocument
+  +retestRate() : double
+  {static} +percentage(rate : double) : String
+  +fileName() : String
 }
 
-class GenerateurPdf {
-  -repertoire : Path
-  +GenerateurPdf(repertoire : Path)
-  +generer(imprimable : Imprimable) : Path
+class PdfGenerator {
+  -directory : Path
+  +PdfGenerator(directory : Path)
+  +generate(printable : Printable) : Path
 }
 
 
-class Dossier {
+class Inspection {
   (figure 2)
 }
-class ProcesVerbal {
+class Report {
   (figure 2)
 }
-ProcesVerbal ..|> Imprimable
-Facture .up.|> Imprimable
-ReleveMensuel .up.|> Imprimable
-Imprimable .left.> DocumentImprimable : <<create>>
-Imprimable <.up. GenerateurPdf
-Dossier ..> Facture : <<create>>
+Report ..|> Printable
+Invoice .up.|> Printable
+MonthlyStatement .up.|> Printable
+Printable .left.> PrintableDocument : <<create>>
+Printable <.up. PdfGenerator
+Inspection ..> Invoice : <<create>>
 @enduml

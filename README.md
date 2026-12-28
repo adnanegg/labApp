@@ -1,70 +1,65 @@
 # AUTO-VISA
 
-Logiciel de gestion d'un centre de contrôle technique. Java 17, JavaFX, MySQL ou MariaDB (PostgreSQL aussi).
+Management software for a vehicle inspection centre. Java 17, JavaFX, MySQL or MariaDB (PostgreSQL too).
 
-## Installer sous Windows
+## Installing on Windows
 
-Il faut **Java 17 ou plus** (`java -version`) et **MySQL ou MariaDB** (XAMPP convient).
+You need **Java 17 or later** (`java -version`) and **MySQL or MariaDB** (XAMPP is fine).
 
-**1. Démarrer la base** (XAMPP : bouton *Start* de MySQL).
+**1. Start the database** (XAMPP: *Start* button next to MySQL).
 
-**2. Créer la base.** Dans l'invite de commandes `cmd` (pas PowerShell, qui refuse `<`), depuis le dossier du projet :
+**2. Create the database.** In the `cmd` command prompt (not PowerShell, which rejects `<`), from the project folder:
 
 ```
 set M=C:\xampp\mysql\bin\mysql --default-character-set=utf8mb4 -u root
 %M% < sql\schema-mysql.sql
-%M% autovisa < sql\donnees-demo.sql
-%M% < sql\compte-application.sql
+%M% autovisa < sql\demo-data.sql
+%M% < sql\app-account.sql
 ```
 
-Si `root` a un mot de passe, ajouter `-p` à la première ligne. Avec MySQL seul, remplacer le chemin par celui de votre `mysql.exe`.
+If `root` has a password, add `-p` to the first line. With MySQL alone, replace the path with the one to your `mysql.exe`.
 
-**3. Configurer.** Copier `autovisa.properties.exemple` sous le nom `autovisa.properties`, au même endroit. Il contient l'adresse de la base, le compte et le mot de passe ; il n'est jamais livré avec le code.
+**3. Configure.** Copy `autovisa.properties.example` as `autovisa.properties`, in the same place. It holds the database address, the account and the password; it is never delivered with the code.
 
-**4. Lancer**, au choix, toujours depuis le dossier qui contient `autovisa.properties` :
+**4. Run it**, whichever way you prefer, always from the folder that contains `autovisa.properties`:
 
-- `java -jar auto-visa-windows.jar` (le jar n'est pas dans le dépôt : voir ci-dessous pour le fabriquer)
-- avec Maven : `mvn javafx:run`
-- dans IntelliJ : ouvrir `pom.xml`, puis exécuter la classe `ma.autovisa.ihm.Lanceur`
+- `java -jar auto-visa-windows.jar` (the jar is not in the repository: see below to build it)
+- with Maven: `mvn javafx:run`
+- in IntelliJ: open `pom.xml`, then run the class `ma.autovisa.ui.Launcher`
 
-Pour fabriquer le jar Windows : `mvn package -Pwindows` (résultat dans `target`, à copier à côté de `autovisa.properties`).
+To build the Windows jar: `mvn package -Pwindows` (the result is in `target`; copy it next to `autovisa.properties`).
 
-## Comptes de démonstration
+## Demo accounts
 
-Mot de passe de tous : `demo1234`
+Password of every account: `demo1234`
 
-| Identifiant | Poste |
+| Username | Position |
 |---|---|
-| `salma`, `karim` | Accueil |
-| `yassine`, `hajar`, `mehdi`, `nadia`, `omar`, `sara` | Inspecteurs |
-| `chef` | Chef de centre |
+| `salma`, `karim` | Reception |
+| `yassine`, `hajar`, `mehdi`, `nadia`, `omar`, `sara` | Inspectors |
+| `manager` | Centre manager |
 
-Dossiers ouverts au départ : 40 (véhicule léger, yassine), 41 (poids lourd, hajar), 42 (mehdi, dont l'habilitation à l'opacimètre a expiré).
+Inspections open at the start: 40 (light vehicle, yassine), 41 (heavy vehicle, hajar), 42 (mehdi, whose smoke meter certification has expired).
 
-## Repartir de zéro
+## Starting again from scratch
 
-Les dates de démonstration sont calculées le jour du chargement : **recharger la base le matin de la soutenance.**
-
-```
-%M% -e "DROP DATABASE autovisa"
-```
-
-puis reprendre l'étape 2.
+The demo dates are computed on the day of loading: **reload the database on the morning of the defence.** To do so, repeat step 2. The first script deletes the existing `autovisa` database and creates it again.
 
 ## Organisation
 
-| Dossier | Contenu |
+| Folder | Content |
 |---|---|
-| `src/main/java/ma/autovisa/domaine` | Règles du métier, sans interface ni base |
-| `.../appareil` | Interface commune et pilotes simulés |
-| `.../service` | Droits, transactions, journal, PDF |
-| `.../persistance` | Interfaces DAO ; `jdbc` contient tout le SQL |
-| `.../ihm` | Écrans JavaFX |
-| `sql` | Schémas, données, scripts de démonstration |
-| `uml` | Diagrammes (sources PlantUML et images) |
+| `src/main/java/ma/autovisa/domain` | Business rules, with no interface or database |
+| `.../device` | Common interface and simulated drivers |
+| `.../service` | Rights, transactions, event log, PDF |
+| `.../persistence` | DAO interfaces; `jdbc` holds all the SQL |
+| `.../ui` | JavaFX screens |
+| `sql` | Schemas, data, demo scripts |
+| `uml` | Diagrams (PlantUML sources and images) |
+| `report` | Project report (Word and PDF) |
 
-Les PDF produits vont dans `documents`, le journal local dans `journal`.
+The PDFs produced go to `documents`, the local log to `log`.
 
 ## Tests
 
-`mvn test` lance les 13 tests du domaine. Les 14 tests d'intégration demandent une **base séparée** (ils y écrivent), chargée avec le schéma et les données de démonstration, et trois variables d'environnement : `AUTOVISA_TEST_URL`, `AUTOVISA_TEST_USER`, `AUTOVISA_TEST_PASSWORD`. Sans elles, ils sont ignorés.
+`mvn test` runs the 13 domain tests. The 14 integration tests need a **separate database** (they write to it), loaded with the schema and the demo data, and three environment variables: `AUTOVISA_TEST_URL`, `AUTOVISA_TEST_USER`, `AUTOVISA_TEST_PASSWORD`. Without them, they are skipped.

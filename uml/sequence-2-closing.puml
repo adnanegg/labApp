@@ -1,0 +1,65 @@
+@startuml
+!include seq.iuml
+actor "Inspector" as In
+participant ":LaneScreen" as EC
+participant ":InspectionService" as SC
+participant ":Transactions" as T
+participant "i :Inspection" as D
+participant ":VerdictRule" as R
+participant ":Report" as PV
+participant ":Vehicle" as V
+participant "p :Inspector" as I
+participant ":CounterDao" as CD
+participant ":InspectionDao" as DD
+participant ":VehicleDao" as VD
+participant ":UserDao" as UD
+participant ":InvoiceDao" as FD
+participant ":EventLog" as J
+In -> EC ++ : close()
+EC -> SC ++ : close(number)
+SC -> T ++ : execute(work)
+T --> SC : opens the transaction, runs the work
+SC -> DD ++ : lock(number)
+return i
+SC -> CD ++ : next(name)
+return invoiceNumber
+SC -> D ++ : close(invoiceNumber, when)
+D -> V ++ : verdictRule()
+return rule
+D -> R ++ : apply(lines)
+return result
+D -> PV ++ : seal(result, when)
+deactivate PV
+D -> V ++ : updateValidity(verdict, day)
+deactivate V
+D -> I ++ : countInspection()
+deactivate I
+return invoice
+group five inseparable writes
+SC -> DD ++ : saveVerdict(report)
+deactivate DD
+SC -> DD ++ : update(inspection)
+deactivate DD
+SC -> VD ++ : update(vehicle)
+deactivate VD
+SC -> UD ++ : incrementCount(inspector)
+deactivate UD
+SC -> FD ++ : insert(invoice)
+deactivate FD
+end
+SC --> T : end of the work, or exception
+alt every write succeeded
+  T --> SC : COMMIT, then i (closed)
+  SC -> J ++ : action(user, operation, detail)
+deactivate J
+  SC --> EC : i
+  EC --> In : verdict and documents
+else one of them fails, or the server stops
+  T --> SC : ROLLBACK, then TechnicalFailureException
+  SC -> J ++ : failure(user, operation, e)
+deactivate J
+  SC --> EC : TechnicalFailureException
+  EC --> In : “Nothing was recorded”
+  note over D, FD : In the database: inspection still in progress, no verdict, validity and counter unchanged,\nno invoice, invoice number given back. The closing can be started again.
+end
+@enduml

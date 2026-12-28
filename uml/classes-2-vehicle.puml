@@ -1,0 +1,111 @@
+@startuml
+!include style.iuml
+skinparam nodesep 62
+skinparam ranksep 40
+class CategoryCatalogue {
+  {static} +create(code : String, data : VehicleData) : Vehicle
+  {static} +all() : Collection<CategoryProvider>
+}
+
+interface CategoryProvider {
+  +create(data : VehicleData) : Vehicle
+  +code() : String
+}
+
+abstract class Vehicle {
+  {static} -COMMON_CORE : List<Checkpoint>
+  -make : String
+  -model : String
+  -colour : String
+  -owner : String
+  -validUntil : LocalDate
+  #Vehicle(d : VehicleData)
+  +updateDetails(colour : String, owner : String)
+  {abstract} +category() : String
+  #specificPoints() : List<Checkpoint>
+  {abstract} #validityInMonths() : int
+  {abstract} +inspectionFee() : BigDecimal
+  {abstract} +verdictRule() : VerdictRule
+  ~updateValidity(verdict : Verdict, day : LocalDate)
+  +pointsToCheck() : List<Checkpoint> {leaf}
+}
+
+class PlateNumber <<record>> {
+  -value : String
+  +requireValidFormat()
+}
+
+class VehicleData <<record>> {
+  -plateNumber : PlateNumber
+  -make : String
+  -model : String
+  -colour : String
+  -owner : String
+  -validUntil : LocalDate
+}
+
+class LightVehicle {
+  +category() : String
+  #validityInMonths() : int
+  +inspectionFee() : BigDecimal
+  +verdictRule() : VerdictRule
+}
+
+class HeavyVehicle {
+  +category() : String
+  #specificPoints() : List<Checkpoint>
+  #validityInMonths() : int
+  +inspectionFee() : BigDecimal
+  +verdictRule() : VerdictRule
+}
+
+interface VerdictRule {
+  +apply(lines : List<ReportLine>) : VerdictResult
+}
+
+class ThresholdRule {
+  -toleratedMinors : int
+  +ThresholdRule(toleratedMinors : int)
+  +apply(lines : List<ReportLine>) : VerdictResult
+}
+
+class HeavyVehicleRule {
+  +apply(lines : List<ReportLine>) : VerdictResult
+}
+
+class Checkpoint <<record>> {
+  -code : String
+  -label : String
+  -braking : boolean
+  {static} +visual(code : String, label : String) : Checkpoint
+  +isMeasurable() : boolean
+}
+
+class MeasurementThreshold <<record>> {
+  -measurementType : String
+  -unit : String
+  -higherIsBetter : boolean
+  -compliantLimit : double
+  -minorLimit : double
+  -majorLimit : double
+  +evaluate(value : double) : Severity
+}
+
+class VerdictResult {
+  (figure 2)
+}
+CategoryCatalogue "1" o-right-> "1..*" CategoryProvider
+CategoryProvider .down.> Vehicle : <<create>>
+CategoryProvider .right.> VehicleData
+Vehicle "1" *-left-> "1" PlateNumber : <U+002D>plateNumber
+Vehicle <|-- LightVehicle
+Vehicle <|-- HeavyVehicle
+Vehicle "0..*" -right-> "1" VerdictRule
+VerdictRule <|.. ThresholdRule
+VerdictRule <|.. HeavyVehicleRule
+HeavyVehicleRule -right-> "1" ThresholdRule : <U+002D>generalRule
+VerdictRule .right.> VerdictResult : <<create>>
+Vehicle "0..*" --> "5..*" Checkpoint : pointsToCheck()
+Checkpoint "1" *-right-> "0..1" MeasurementThreshold : <U+002D>threshold
+
+@enduml

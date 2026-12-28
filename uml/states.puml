@@ -1,0 +1,29 @@
+@startuml
+!include style.iuml
+skinparam state {
+  BackgroundColor #FFFFFF
+  BorderColor #33505E
+}
+left to right direction
+state "Open" as O
+state "In progress" as E
+state "Awaiting retest" as W
+state "Closed, passed" as F
+F : frozen
+state "Closed, failed" as DF
+state "Lapsed" as K
+state "Cancelled" as N
+state "Abandoned" as B
+E : record the next points
+O : no measurement yet
+W : can be reopened once
+[*] --> O : open
+O --> E : first finding
+O --> N : cancel
+E --> B : abandon [reason]
+E --> F : close
+E --> DF : close
+E --> W : close [first visit, round 1]
+W --> E : reopen [≤ 60 days]
+W --> K : deadline passed
+@enduml

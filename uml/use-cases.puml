@@ -1,0 +1,74 @@
+@startuml
+!include style.iuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam nodesep 9
+skinparam ranksep 70
+skinparam actorBackgroundColor #E3EEF2
+skinparam actorBorderColor #33505E
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #33505E
+}
+actor "User" as U
+actor "Receptionist" as A
+actor "Inspector" as I
+actor "Centre manager" as C
+A -up-|> U
+I -up-|> U
+C -up-|> U
+rectangle "AUTO-VISA software" {
+  usecase "Sign in" as AUTH
+  usecase "View today's inspections" as JOUR
+  usecase "Print a document" as IMP
+  usecase "Search for a vehicle" as RECH
+  usecase "Register a vehicle" as ENR
+  usecase "Open an inspection" as OUV
+  usecase "Cancel an inspection" as ANN
+  usecase "Check a point\n(manual entry)" as SAI
+  usecase "Take a reading\non a device" as REL
+  usecase "Interrupt the reading" as INT
+  usecase "Check certification\nand calibration" as HAB
+  usecase "Close an inspection" as CLO
+  usecase "Compute the verdict" as VER
+  usecase "Issue the invoice" as FAC
+  usecase "Abandon an inspection" as ABA
+  usecase "Reopen for a retest" as ROU
+  usecase "Reassign an inspection" as REA
+  usecase "Check the legal deadline" as DEL
+  usecase "Manage inspectors\nand certifications" as GIN
+  usecase "Manage devices" as GAP
+  usecase "View the event log" as JOU
+  usecase "Produce the monthly statement" as STA
+}
+actor "Brake tester" as B <<device>>
+actor "Smoke meter" as O <<device>>
+actor "Measuring device" as M <<device>>
+U -- AUTH
+U -- JOUR
+U -- IMP
+A -- RECH
+A -- OUV
+A -- ANN
+I -- SAI
+I -- REL
+I -- CLO
+I -- ABA
+C -- ROU
+C -- REA
+C -- GIN
+C -- GAP
+C -- JOU
+C -- STA
+OUV ..> RECH : <<include>>
+ENR .up.> RECH : <<extend>>\n[unknown vehicle]
+REL ..> HAB : <<include>>
+INT .up.> REL : <<extend>>\n[started by mistake]
+CLO ..> VER : <<include>>
+CLO ..> FAC : <<include>>
+ROU ..> DEL : <<include>>
+REL -- M
+B -up-|> M
+O -up-|> M
+@enduml

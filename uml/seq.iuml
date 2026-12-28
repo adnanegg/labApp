@@ -16,4 +16,4 @@ skinparam defaultFontSize 14
 skinparam ArrowFontSize 13
 hide footbox
 
-skinparam maxMessageSize 150
+skinparam maxMessageSize 165

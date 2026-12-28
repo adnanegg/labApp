@@ -1,0 +1,120 @@
+@startuml
+!include style.iuml
+skinparam nodesep 50
+skinparam ranksep 38
+abstract class User {
+  -id : int
+  -username : String
+  -lastName : String
+  -firstName : String
+  #User(id : int, username : String, lastName : String, firstName : String)
+  +fullName() : String
+  {abstract} +role() : Role
+}
+
+class Receptionist {
+  +role() : Role
+}
+
+class CentreManager {
+  +role() : Role
+}
+
+class Inspector {
+  -inspectionCount : int
+  {method} +Inspector(id : int, username : String, lastName : String,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>firstName : String, inspectionCount : int)
+  +role() : Role
+  +requireCertification(device : Device, day : LocalDate)
+  ~addCertification(certification : Certification)
+  ~countInspection()
+}
+
+class Certification {
+  -obtainedOn : LocalDate
+  -expiresOn : LocalDate
+  {method} +Certification(inspector : Inspector, device : Device,
+  {method} <U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>obtainedOn : LocalDate, expiresOn : LocalDate)
+  ~period() : String
+  +isValid(day : LocalDate) : boolean
+}
+
+class Device <<record>> {
+  -id : int
+  -serialNumber : String
+  -description : String
+  -driverCode : String
+  -calibratedUntil : LocalDate
+  +calibrationValid(day : LocalDate) : boolean
+}
+
+interface MeasuringDevice {
+  +runMeasurement(monitor : MeasurementMonitor)
+  +readValue() : double
+  +isCalibrated() : boolean
+}
+
+interface MeasurementMonitor {
+  +progress(fraction : double)
+  +interruptionRequested() : boolean
+}
+
+class BrakeTesterAdapter {
+  -calibrated : boolean
+  -value : double
+  +BrakeTesterAdapter(brakeTester : SerialBrakeTester, calibrated : boolean)
+  +runMeasurement(monitor : MeasurementMonitor)
+  +readValue() : double
+  +isCalibrated() : boolean
+}
+
+class SmokeMeterAdapter {
+  -calibrated : boolean
+  -value : double
+  +SmokeMeterAdapter(smokeMeter : RegisterSmokeMeter, calibrated : boolean)
+  +runMeasurement(monitor : MeasurementMonitor)
+  +readValue() : double
+  +isCalibrated() : boolean
+}
+
+class SerialBrakeTester {
+  +send(frame : String) : String
+}
+
+class RegisterSmokeMeter {
+  +read(register : int) : int
+  +write(register : int, value : int)
+}
+
+interface DriverProvider {
+  +code() : String
+  +connect(device : Device, day : LocalDate) : MeasuringDevice
+  +measurementType() : String
+}
+
+class DriverCatalogue {
+  +measures(device : Device, measurementType : String) : boolean
+  +add(provider : DriverProvider) {leaf}
+  +connect(device : Device, day : LocalDate) : MeasuringDevice
+  +all() : Collection<DriverProvider>
+}
+
+class ReportLine {
+  (figure 2)
+}
+User <|-- Receptionist
+User <|-- Inspector
+User <|-- CentreManager
+Inspector "0..*" -right- "0..*" Device
+(Inspector, Device) .. Certification
+ReportLine "0..*" -up-> "1" Inspector
+ReportLine "0..*" -up-> "0..1" Device
+DriverCatalogue o-left-> "1..*" DriverProvider
+MeasuringDevice <|.. BrakeTesterAdapter
+MeasuringDevice <|.. SmokeMeterAdapter
+BrakeTesterAdapter --> "1" SerialBrakeTester : <U+002D>brakeTester
+SmokeMeterAdapter --> "1" RegisterSmokeMeter : <U+002D>smokeMeter
+MeasuringDevice .right.> MeasurementMonitor
+DriverProvider .left.> Device
+DriverProvider ..> MeasuringDevice : <<create>>
+@enduml
