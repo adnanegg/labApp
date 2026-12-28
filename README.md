@@ -66,7 +66,7 @@ The PDFs produced go to `documents`, the local log to `log`.
 
 ## Report
 
-The source is `report/AUTO-VISA-Report.tex`; the cover details (school, names, teacher) are at the top of the file. To rebuild the PDF, run this from the `report` folder:
+The source is `report/AUTO-VISA-Report.tex`; the cover details (logo, names, teacher) are at the top of the file. To rebuild the PDF, run this from the `report` folder:
 
 ```
 latexmk -pdf AUTO-VISA-Report.tex

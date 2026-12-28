@@ -4,11 +4,11 @@
 \documentclass[11pt,a4paper]{article}
 
 % ---------------------------------------------------------------- Fill in the cover here
-\newcommand{\school}{[School]}
-\newcommand{\programme}{[Programme and year]}
-\newcommand{\authorone}{[First name LAST NAME]}
-\newcommand{\authortwo}{[First name LAST NAME]}
-\newcommand{\teacher}{[Name of the teacher or teachers]}
+\newcommand{\logo}{logo-emg}                        % image in figures/, includes the school name
+\newcommand{\programme}{}                            % optional, e.g. programme and year
+\newcommand{\authorone}{Othmane BENABDELLAH}
+\newcommand{\authortwo}{Adnane EL JEBBARI}
+\newcommand{\teacher}{Prof. Khawla KARROUM}
 \newcommand{\academicyear}{2026--2027}
 % ---------------------------------------------------------------------------------------
 
@@ -79,9 +79,9 @@
 
 \begin{titlepage}
   \centering
-  {\large\school\par}
-  \vspace{4pt}{\color{muted}\programme\par}
-  \vspace{3.6cm}
+  \includegraphics[width=4.6cm]{\logo}\par
+  \ifx\programme\empty\else\vspace{4pt}{\color{muted}\programme\par}\fi
+  \vspace{2.4cm}
   {\large\color{muted}End-of-module project\par}
   \vspace{4pt}{\color{muted}Software engineering and object-oriented modelling (UML)\\
     Object-oriented programming in Java\par}
