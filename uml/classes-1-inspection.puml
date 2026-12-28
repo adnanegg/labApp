@@ -57,7 +57,7 @@ class VerdictResult <<record>> {
   -reason : String
 }
 
-enum InspectionState {
+enum InspectionState <<enumeration>> {
   OPEN
   IN_PROGRESS
   AWAITING_RETEST
@@ -70,7 +70,7 @@ enum InspectionState {
   {static} ~after(verdict : Verdict) : InspectionState
 }
 
-enum Operation {
+enum Operation <<enumeration>> {
   RECORD
   CLOSE
   CANCEL
@@ -79,13 +79,13 @@ enum Operation {
   REASSIGN
 }
 
-enum Verdict {
+enum Verdict <<enumeration>> {
   PASS
   FAIL
   RETEST
 }
 
-enum Severity {
+enum Severity <<enumeration>> {
   NONE
   MINOR
   MAJOR

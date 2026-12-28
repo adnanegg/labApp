@@ -7,7 +7,7 @@ class CategoryCatalogue {
   {static} +all() : Collection<CategoryProvider>
 }
 
-interface CategoryProvider {
+interface CategoryProvider <<interface>> {
   +create(data : VehicleData) : Vehicle
   +code() : String
 }
@@ -59,7 +59,7 @@ class HeavyVehicle {
   +verdictRule() : VerdictRule
 }
 
-interface VerdictRule {
+interface VerdictRule <<interface>> {
   +apply(lines : List<ReportLine>) : VerdictResult
 }
 

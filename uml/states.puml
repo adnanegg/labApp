@@ -4,26 +4,37 @@ skinparam state {
   BackgroundColor #FFFFFF
   BorderColor #33505E
 }
+hide empty description
+skinparam diamond {
+  BackgroundColor #FFFFFF
+  BorderColor #33505E
+}
 left to right direction
 state "Open" as O
 state "In progress" as E
 state "Awaiting retest" as W
 state "Closed, passed" as F
-F : frozen
 state "Closed, failed" as DF
 state "Lapsed" as K
 state "Cancelled" as N
 state "Abandoned" as B
-E : record the next points
-O : no measurement yet
-W : can be reopened once
-[*] --> O : open
-O --> E : first finding
-O --> N : cancel
-E --> B : abandon [reason]
-E --> F : close
-E --> DF : close
-E --> W : close [first visit, round 1]
-W --> E : reopen [≤ 60 days]
-W --> K : deadline passed
+state verdict <<choice>>
+O : reassign(newInspector)
+E : record(point, finding, ...)
+E : reassign(newInspector)
+[*] --> O : open(number, vehicle, ...)
+O --> E : record(point, finding, ...)
+O --> N : cancel(reason)
+E --> B : abandon(reason)
+E --> verdict : close(invoiceNumber, when)
+verdict --> F : [verdict = PASS]
+verdict --> DF : [verdict = FAIL]
+verdict --> W : [verdict = RETEST]
+W --> E : reopen(inspector, day)\n[day <= deadline]
+W --> K : after(60 days)
+F --> [*]
+DF --> [*]
+K --> [*]
+N --> [*]
+B --> [*]
 @enduml

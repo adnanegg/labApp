@@ -2,7 +2,6 @@
 !include style.iuml
 left to right direction
 skinparam packageStyle rectangle
-skinparam actorStyle awesome
 skinparam nodesep 9
 skinparam ranksep 70
 skinparam actorBackgroundColor #E3EEF2
@@ -11,17 +10,14 @@ skinparam usecase {
   BackgroundColor #FFFFFF
   BorderColor #33505E
 }
-actor "User" as U
 actor "Receptionist" as A
 actor "Inspector" as I
+actor "User" as U
 actor "Centre manager" as C
-A -up-|> U
-I -up-|> U
-C -up-|> U
+U <|-- A
+U <|-- I
+U <|-- C
 rectangle "AUTO-VISA software" {
-  usecase "Sign in" as AUTH
-  usecase "View today's inspections" as JOUR
-  usecase "Print a document" as IMP
   usecase "Search for a vehicle" as RECH
   usecase "Register a vehicle" as ENR
   usecase "Open an inspection" as OUV
@@ -34,6 +30,9 @@ rectangle "AUTO-VISA software" {
   usecase "Compute the verdict" as VER
   usecase "Issue the invoice" as FAC
   usecase "Abandon an inspection" as ABA
+  usecase "Sign in" as AUTH
+  usecase "View today's inspections" as JOUR
+  usecase "Print a document" as IMP
   usecase "Reopen for a retest" as ROU
   usecase "Reassign an inspection" as REA
   usecase "Check the legal deadline" as DEL
@@ -42,12 +41,9 @@ rectangle "AUTO-VISA software" {
   usecase "View the event log" as JOU
   usecase "Produce the monthly statement" as STA
 }
-actor "Brake tester" as B <<device>>
-actor "Smoke meter" as O <<device>>
-actor "Measuring device" as M <<device>>
-U -- AUTH
-U -- JOUR
-U -- IMP
+actor "Measuring device" as M
+actor "Brake tester" as B
+actor "Smoke meter" as O
 A -- RECH
 A -- OUV
 A -- ANN
@@ -55,6 +51,9 @@ I -- SAI
 I -- REL
 I -- CLO
 I -- ABA
+U -- AUTH
+U -- JOUR
+U -- IMP
 C -- ROU
 C -- REA
 C -- GIN
@@ -68,7 +67,14 @@ INT .up.> REL : <<extend>>\n[started by mistake]
 CLO ..> VER : <<include>>
 CLO ..> FAC : <<include>>
 ROU ..> DEL : <<include>>
-REL -- M
+REL -- "<U+00AB>secondary<U+00BB>" M
 B -up-|> M
 O -up-|> M
+' layout only: keeps the shared services between the inspector's and the manager's
+I -[hidden]- AUTH
+C -[hidden]- AUTH
+I -[hidden]- JOUR
+C -[hidden]- JOUR
+I -[hidden]- IMP
+C -[hidden]- IMP
 @enduml

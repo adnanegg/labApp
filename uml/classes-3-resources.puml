@@ -48,13 +48,13 @@ class Device <<record>> {
   +calibrationValid(day : LocalDate) : boolean
 }
 
-interface MeasuringDevice {
+interface MeasuringDevice <<interface>> {
   +runMeasurement(monitor : MeasurementMonitor)
   +readValue() : double
   +isCalibrated() : boolean
 }
 
-interface MeasurementMonitor {
+interface MeasurementMonitor <<interface>> {
   +progress(fraction : double)
   +interruptionRequested() : boolean
 }
@@ -86,7 +86,7 @@ class RegisterSmokeMeter {
   +write(register : int, value : int)
 }
 
-interface DriverProvider {
+interface DriverProvider <<interface>> {
   +code() : String
   +connect(device : Device, day : LocalDate) : MeasuringDevice
   +measurementType() : String

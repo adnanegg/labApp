@@ -2,7 +2,7 @@
 !include style.iuml
 skinparam nodesep 40
 skinparam ranksep 40
-interface Printable {
+interface Printable <<interface>> {
   +toDocument() : PrintableDocument
   +fileName() : String
 }

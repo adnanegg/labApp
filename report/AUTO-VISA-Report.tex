@@ -163,21 +163,52 @@ The subject leaves a few points open. We settled them as follows, and they remai
 
 \textbf{Human actors.} The receptionist, the inspector and the centre manager share three services: signing in, viewing today's inspections, printing. We gave these to a general actor, \code{User}, from which the other three inherit. We did not make the manager an inspector ``with more rights'': the subject gives the manager neither data entry nor closing, and a generalisation would have granted both. The customer does not appear, because they never handle the software.
 
-\textbf{Devices are secondary actors.} They are outside the system and answer its requests. The brake tester and the smoke meter specialise a single actor, which leaves room for the third.
+\textbf{Devices are secondary actors.} They are outside the system, start nothing themselves and answer its requests; the association carries the \code{«secondary»} stereotype. The brake tester and the smoke meter specialise a single actor, which leaves room for the third.
 
-\textbf{Include or extend.} An include relation marks what happens every time: no closing without computing the verdict and issuing the invoice, no measurement without checking certification and calibration, no reopening without checking the deadline. An extend relation marks what depends on a condition: a vehicle is registered only if the search fails, a reading is interrupted only if it was started by mistake.
+\textbf{Include or extend.} An include relation marks what happens every time: no closing without computing the verdict and issuing the invoice, no measurement without checking certification and calibration, no reopening without checking the deadline. An extend relation marks what depends on a condition: a vehicle is registered only if the search fails, a reading is interrupted only if it was started by mistake. In both cases the arrow shows the dependency: it starts from the case that needs the other.
+
+\textbf{Signing in} is a precondition of every other case, not an include relation: it happens once per session, not at each service, and fifteen identical arrows would have hidden the ones that matter.
 
 \textbf{What we left out.} Updating the vehicle's validity and the inspector's counter are not use cases: nobody asks for them, they are effects of the closing. They appear in the sequence diagrams.
 
+\subsection{Textual description of ``Close an inspection''}
+
+A name is not enough to describe a use case. \Cref{tab:close} documents the most critical one, detailed again in \cref{fig:sequence-2-closing}.
+
+\begin{table}[htbp]
+  \centering\footnotesize
+  \caption{Use case ``Close an inspection''}
+  \label{tab:close}
+  \begin{tblr}{colspec={X[2.6,l]X[14.4,l]},row{1}={font=\footnotesize},column{1}={font=\footnotesize\bfseries}}
+    \toprule
+    Objective & Give the inspection its verdict and everything that depends on it, or change nothing at all \\
+    Actor & Inspector (primary). No secondary actor: the devices are no longer used at this stage \\
+    \midrule
+    Preconditions & The inspector is signed in and the inspection is assigned to them. It is in progress and every point has been checked \\
+    Nominal flow & 1.~The inspector asks to close the inspection and confirms. \newline
+      2.~The system checks the assignment, the state and the points. \newline
+      3.~The system computes the verdict with the rule of the vehicle's category. \newline
+      4.~The system updates the vehicle's validity and the inspector's counter, and draws up the invoice. \newline
+      5.~The system records everything in one go and shows the verdict; the documents can be printed. \\
+    Alternative flows & At 1, the inspector does not confirm: nothing happens. \newline
+      At 2, points remain, the state forbids closing or the inspection belongs to a colleague: the system refuses, says why and logs the refusal. \newline
+      At 5, a write fails or the server stops: nothing is recorded, the failure is logged and the closing can be started again. \\
+    \midrule
+    Postconditions & The inspection is passed, failed or awaiting a retest; its report is sealed; the validity, the counter and the invoice agree with the verdict \\
+    Constraints & The five writes are inseparable. The verdict is never entered by hand \\
+    \bottomrule
+  \end{tblr}
+\end{table}
+
 \section{Class diagram}
 
-The model is presented as six views of one diagram (\crefrange{fig:classes-1-inspection}{fig:classes-6-documents}): the inspection, the vehicle and its rules, people and devices, screens and services, persistence, printed documents. A class already detailed elsewhere is recalled by its name only. The signatures were extracted from the compiled code, so the diagram describes exactly the software delivered. Two simplifications lighten it: plain read accessors and internal private methods are not drawn. The $\sim$ symbol denotes package visibility.
+The model is presented as six views of one diagram (\crefrange{fig:classes-1-inspection}{fig:classes-6-documents}): the inspection, the vehicle and its rules, people and devices, screens and services, persistence, printed documents. A class already detailed elsewhere is recalled by its name only. These are implementation-level views: the signatures were extracted from the compiled code, so the diagram describes exactly the software delivered. Two simplifications lighten it: plain read accessors and internal private methods are not drawn. The $\sim$ symbol denotes package visibility.
 
 \subsection{Why each relation}
 
-\Cref{tab:relations} gives the type of each relation and the reason for choosing it.
+\Cref{tab:relations} gives the type of each relation and the reason for choosing it. For a whole and its parts, two questions decided: does destroying the whole destroy the parts, and does a part belong to one whole only? Two yeses make a composition; otherwise it is an aggregation or a plain association.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering\footnotesize
   \caption{Relations of the class diagram and their justification}
   \label{tab:relations}
@@ -187,6 +218,7 @@ The model is presented as six views of one diagram (\crefrange{fig:classes-1-ins
     \midrule
     \code{Inspection} -- \code{Report} & Composition 1 -- 1..2 & The report is born when the inspection opens and makes no sense alone. A second one is added for a retest; the first stays intact. \\
     \code{Report} -- \code{ReportLine} & Composition 1 -- 0..* & Only the report can create a line: the constructor is visible only in the package. In the database, deletion cascades. \\
+    \code{DriverCatalogue} -- \code{DriverProvider}, \code{CategoryCatalogue} -- \code{CategoryProvider} & Aggregation 1..* & The catalogue groups providers it did not create: they are discovered at start-up and could belong to another catalogue. \\
     \code{ReportLine} -- \code{Device} & Association 0..* -- 0..1 & The device is used in other inspections and outlives them. Zero when the finding is visual. \\
     \code{Inspector} -- \code{Device} & Association 0..* -- 0..*, carried by \code{Certification} & The two dates describe neither the inspector nor the device, but the pair. \\
     \code{Inspection} -- \code{Vehicle}, \code{Inspector}, \code{Lane} & Associations 0..* -- 1, navigable from the inspection & They exist before it. The vehicle does not know its inspections: that ever-growing list is requested from the database. \\
@@ -249,7 +281,7 @@ Immutability can also be read in the diagram. \code{ReportLine} has no modifying
 
 \section{Sequence diagrams}
 
-\Cref{fig:sequence-1-visit} follows an ordinary visit: the receptionist searches for the vehicle and opens the inspection, the inspector checks each point and then closes. The chain is always screen, service, domain, DAO.
+\Cref{fig:sequence-1-visit} follows an ordinary visit: the receptionist searches for the vehicle and opens the inspection, the inspector checks each point and then closes. The chain is always screen, service, domain, DAO. During a reading, the device reports to a monitor supplied by the screen: it gives its progress and asks whether it must stop. The call runs on a background thread, so the window stays usable.
 
 \begin{figure}[htbp]
   \centering
@@ -265,9 +297,9 @@ Immutability can also be read in the diagram. \code{ReportLine} has no modifying
   \label{fig:sequence-2-closing}
 \end{figure}
 
-\Cref{fig:sequence-2-closing} details the closing. The domain computes first, without writing anything to the database: rule, verdict, validity, counter, invoice. The five writes follow, in a single transaction. If one fails, or if the server disappears, none remains; the invoice number itself is given back, since its counter advances in the same transaction. The failure is logged through another connection, otherwise the rollback would erase its trace too.
+\Cref{fig:sequence-2-closing} details the closing. The domain computes first, without writing anything to the database: rule, verdict, validity, counter, invoice. The five writes follow, in a single transaction, drawn as a \code{critical} fragment. If one fails, or if the server disappears, none remains; the invoice number itself is given back, since its counter advances in the same transaction. The failure is logged through another connection, otherwise the rollback would erase its trace too.
 
-Two simplifications: the certification check (\code{Inspector.requireCertification}), made before the measurement, and the assignment check, made before closing, are not drawn. We verified with a script that the 42 synchronous messages of the two figures each match an operation of the class diagram, with the same parameters.
+Two simplifications: the certification check (\code{Inspector.requireCertification}), made before the measurement, and the assignment check, made before closing, are not drawn. We verified with a script that the 44 synchronous messages of the two figures each match an operation of the class diagram, with the same parameters.
 
 \clearpage
 \section{From the object model to the relational schema}
@@ -375,11 +407,11 @@ Our tests add a Motorcycle category: a class of about twenty lines, with its own
 
 \subsection{The life cycle of the inspection}
 
-\Cref{fig:states} shows the states. Each constant of \code{InspectionState} carries the operations it allows, so the diagram and the code say the same thing.
+\Cref{fig:states} shows the states. Each constant of \code{InspectionState} carries the operations it allows, so the diagram and the code say the same thing. The events are the operations of \code{Inspection}, plus one time event, \code{after(60 days)}. After \code{close()}, a choice point follows the verdict just computed; on the second visit the rule can no longer give \code{RETEST}, which becomes \code{FAIL}.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.84\linewidth]{states}
+  \includegraphics[width=\linewidth]{states}
   \caption{States of the inspection; any transition not shown is refused and logged}
   \label{fig:states}
 \end{figure}

@@ -7,6 +7,7 @@ participant ":ReceptionService" as SA
 participant ":LaneScreen" as EC
 participant ":InspectionService" as SC
 participant ":MeasuringDevice" as AM
+participant ":MeasurementMonitor" as M
 participant "i :Inspection" as D
 participant ":Report" as PV
 participant ":VehicleDao" as VD
@@ -14,52 +15,58 @@ participant ":InspectionDao" as DD
 Ag -> EA ++ : search()
 EA -> SA ++ : findVehicle(input)
 SA -> VD ++ : find(plateNumber)
-return Optional<Vehicle>
-return vehicle
-return vehicle details
+VD -->> SA -- : Optional<Vehicle>
+SA -->> EA -- : vehicle
+EA -->> Ag -- : vehicle details
 Ag -> EA ++ : openInspection(plate, button)
 EA -> SA ++ : openInspection(plateNumber, inspectorId, lane)
 SA -> VD ++ : lock(plateNumber)
-return vehicle
+VD -->> SA -- : vehicle
 SA -> DD ++ : activeInspection(plateNumber)
-return none
+DD -->> SA -- : none
 SA -> D ** : open(number, vehicle, inspector, lane, when)
 D -> PV ** : Report(inspection, round)
 SA -> DD ++ : insert(inspection)
 deactivate DD
-return i
-return inspection no. 40 opened
+SA -->> EA -- : i
+EA -->> Ag -- : inspection no. 40 opened
 loop for each remaining point
   alt visual point
     In -> EC ++ : enterFinding()
     EC -> SC ++ : recordResult(number, point, severity, notes)
   else measurable point
     In -> EC : takeReading()
+    EC -> M ** : <U+00AB>create<U+00BB>
     EC -> SC : takeMeasurement(number, point, deviceId, monitor)
     SC -> AM ++ : isCalibrated()
-    return true
+    AM -->> SC -- : true
     SC -> AM ++ : runMeasurement(monitor)
-    AM --> EC : progress, off the interface thread
+    loop until the reading ends
+      AM -> M ++ : interruptionRequested()
+      M -->> AM -- : false
+      AM -> M ++ : progress(fraction)
+deactivate M
+    end
 deactivate AM
     SC -> AM ++ : readValue()
-    return value
+    AM -->> SC -- : value
   end
   SC -> DD ++ : lock(number)
-  return i
+  DD -->> SC -- : i
   SC -> D ++ : record(point, finding, author, device, when)
   D -> PV ++ : addLine(point, finding, inspector, device, when)
-  return line
-  return line
+  PV -->> D -- : line
+  D -->> SC -- : line
   SC -> DD ++ : insertLine(report, line)
 deactivate DD
   SC -> DD ++ : update(inspection)
 deactivate DD
-  return i (in progress)
-  return points updated
+  SC -->> EC -- : i (in progress)
+  EC -->> In -- : points updated
 end
 In -> EC ++ : close()
 EC -> SC ++ : close(number)
 ref over SC, D, PV, VD, DD : Close an inspection (figure 9)
-return i (closed)
-return verdict shown
+SC -->> EC -- : i (closed)
+EC -->> In -- : verdict shown
 @enduml

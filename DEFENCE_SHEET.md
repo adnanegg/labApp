@@ -35,9 +35,25 @@ Close: refused. Run `check.sql` again: same values as before. Then `%M% < sql\de
 
 **Why a composition between report and line, but not with the device?** The report creates the line, and the line disappears with it. The device exists beforehand and is used in other inspections.
 
+**Composition or aggregation: how did you choose?** Two questions. Does destroying the whole destroy the part? Does the part belong to one whole only? Report and lines: yes twice, so composition. Driver catalogue and providers: no, so aggregation.
+
 **Why is `Certification` a class?** Its two dates describe an inspector-device pair, not either of them alone.
 
 **Why inheritance for vehicles and an interface for devices?** Vehicles share attributes and a common core of points. Devices share only three operations.
+
+**Why is the measuring device an actor?** It is outside the system and exchanges data with it. It is a *secondary* actor: the system calls it, it never starts anything. The inspector is the primary actor.
+
+**Which way do the include and extend arrows point?** Towards the case that is depended on. "Close" includes "Compute the verdict": the arrow goes from "Close" to "Compute". "Register a vehicle" extends "Search": the arrow goes from "Register" to "Search", with its condition.
+
+**Why does "Sign in" have no include arrows?** It is a precondition: once per session, not once per service.
+
+**Why is there no asynchronous message?** Every call waits for its answer, so all arrows have a filled head. The window stays usable because the whole call runs on a background thread, not because the message is asynchronous. No `signal` class is needed.
+
+**What does the `critical` fragment mean?** The five writes form an indivisible block. The transaction guarantees it: all or nothing.
+
+**Why a diamond in the state diagram?** The verdict is only known once `close()` has computed it. A choice point evaluates its guards at that moment. Exactly one of the three is always true.
+
+**What triggers "Lapsed"?** A time event, `after(60 days)`. In the code, overdue inspections are marked before the operations that depend on it, and `reopen()` checks the deadline again.
 
 **Where do you add a category?** A subclass of `Vehicle`, a `CategoryProvider`, one line in `META-INF/services`. See `Motorcycle` in the tests.
 
