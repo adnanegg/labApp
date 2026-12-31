@@ -57,7 +57,7 @@ The demo dates are computed on the day of loading: **reload the database on the 
 | `sql` | Schemas, data, demo scripts |
 | `uml` | Diagrams (PlantUML sources and images) |
 | `report` | Project report: LaTeX source, figures and PDF |
-| `presentation` | Defence slides and speaker notes: LaTeX source and PDFs |
+| `presentation` | Defence slides (PowerPoint and PDF), speaker notes, LaTeX source |
 
 The PDFs produced go to `documents`, the local log to `log`.
 
@@ -78,3 +78,5 @@ Without LaTeX installed, upload the `report` folder to Overleaf and compile with
 ## Slides
 
 From the `presentation` folder: `latexmk -pdf AUTO-VISA-Slides.tex` for the slides, `latexmk -pdf AUTO-VISA-Notes.tex` for the speaker notes. They use the figures of `report/figures`, so keep both folders side by side.
+
+`AUTO-VISA-Slides.pptx` is a separate, editable PowerPoint version of the same slides, with the notes in the notes pane. A change made in one version must be repeated in the other.
