@@ -1,0 +1,422 @@
+% AUTO-VISA, defence slides (Beamer, Metropolis theme).
+% Slides:        latexmk -pdf AUTO-VISA-Slides.tex
+% Speaker notes: latexmk -pdf AUTO-VISA-Notes.tex
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[sfdefault,lining,tabular]{FiraSans}
+\usepackage[scale=.9]{FiraMono}
+\usetheme[progressbar=frametitle,sectionpage=none]{metropolis}
+\usepackage{appendixnumberbeamer}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.multipart,calc,fit}
+
+\definecolor{av}{HTML}{0F5C7A}
+\definecolor{avd}{HTML}{0B2F40}
+\definecolor{avl}{HTML}{E3EEF2}
+\definecolor{hot}{HTML}{D9730D}
+\definecolor{ok}{HTML}{2E7D4F}
+\definecolor{ko}{HTML}{B3372B}
+\definecolor{soft}{HTML}{6B7B85}
+\setbeamercolor{normal text}{fg=avd,bg=white}
+\setbeamercolor{frametitle}{bg=av,fg=white}
+\setbeamercolor{progress bar}{fg=hot,bg=avl}
+\setbeamercolor{alerted text}{fg=hot}
+\makeatletter
+\setlength{\metropolis@progressinheadfoot@linewidth}{2pt}
+\setlength{\metropolis@titleseparator@linewidth}{1pt}
+\makeatother
+\ifdefined\NOTES
+  \setbeameroption{show only notes}
+  \setbeamertemplate{note page}{%
+    \vspace{4mm}\begin{minipage}[t]{.7\textwidth}\normalfont\small\color{avd}\setlength{\parskip}{4pt}\raggedright\insertnote\end{minipage}\hfill
+    \begin{minipage}[t]{.25\textwidth}\vspace{0pt}\setlength{\fboxsep}{0pt}\color{soft}\fbox{\insertslideintonotes{.22}}\end{minipage}}
+\fi
+\graphicspath{{figures/}{../report/figures/}}
+
+\tikzset{
+  every picture/.style={line width=.9pt,draw=avd,>={Stealth[length=7pt,width=6pt]}},
+  cls/.style={draw=av,fill=avl,rounded corners=2pt,align=center,minimum height=9mm,minimum width=25mm,font=\bfseries},
+  abs/.style={cls,font=\bfseries\itshape},
+  new/.style={cls,draw=hot,dashed,fill=white,text=hot},
+  lab/.style={font=\small,text=soft,align=center},
+  mul/.style={font=\footnotesize,text=avd},
+  comp/.style={{Diamond[length=11pt,width=7pt,fill=avd]}-{Straight Barb[length=5pt,width=7pt]}},
+  assoc/.style={-{Straight Barb[length=5pt,width=7pt]}},
+  dep/.style={dashed,-{Straight Barb[length=5pt,width=7pt]}},
+  inh/.style={-{Triangle[open,length=9pt,width=10pt]}},
+  real/.style={dashed,-{Triangle[open,length=9pt,width=10pt]}},
+  uc/.style={draw=av,fill=avl,ellipse,align=center,inner xsep=-1pt,inner ysep=0pt,minimum width=24mm,minimum height=10mm,font=\small\linespread{.9}\selectfont},
+  st/.style={draw=av,fill=avl,rounded corners=6pt,align=center,minimum height=9mm,minimum width=22mm,font=\small\bfseries},
+  ev/.style={font=\footnotesize,align=center,inner sep=1.5pt},
+  stick/.pic={\draw[draw=avd,fill=avl](0,.42)circle(.13);\draw(0,.29)--(0,-.08)(-.2,.16)--(.2,.16)(0,-.08)--(-.17,-.36)(0,-.08)--(.17,-.36);},
+}
+\newcommand{\stereo}[1]{{\normalfont\footnotesize «#1»}}
+\newcommand{\timing}[2]{{\color{av}\textbf{Slide \insertframenumber\ \ ·\ \ Speaker #1\ \ ·\ \ #2}}\par\smallskip}
+\newcommand{\full}[2]{\begin{frame}[plain]\centering{\small\bfseries\color{av}#1}\par\vspace{2pt}%
+  \makebox[\textwidth][c]{\includegraphics[width=.97\paperwidth,height=.85\paperheight,keepaspectratio]{#2}}\end{frame}}
+% A tall sequence cut in two: the lifeline names (top strip) are repeated above each part.
+\newcommand{\cut}[6]{\begin{frame}[plain]\centering{\small\bfseries\color{av}#1}\par\vspace{2pt}%
+  \makebox[\textwidth][c]{\begin{minipage}{#3}\offinterlineskip
+  \includegraphics[width=\linewidth,trim=0 #4 0 0,clip]{#2}\par
+  \includegraphics[width=\linewidth,trim=0 #6 0 #5,clip]{#2}\end{minipage}}\end{frame}}
+
+\title{AUTO-VISA}
+\subtitle{Management software for a vehicle inspection centre}
+\author{Othmane BENABDELLAH \and Adnane EL JEBBARI}
+\institute{Supervised by Prof.\ Khawla KARROUM}
+\date{23 January 2027}
+\titlegraphic{\hfill\includegraphics[height=1.5cm]{logo-emg}}
+\hypersetup{pdftitle={AUTO-VISA, project defence},pdfauthor={}}
+
+\begin{document}
+
+% ------------------------------------------------------------------ 1
+\begin{frame}
+\titlepage
+\note{\timing{A}{0:15}
+Good morning. We are Othmane and Adnane.
+
+Our project is AUTO-VISA, a program for a vehicle inspection centre.
+
+First the design, then the application, live.}
+\end{frame}
+
+% ------------------------------------------------------------------ 2
+\begin{frame}{Two incidents led to this software}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.47\textwidth}
+  {\Large\bfseries\color{ko}A measurement altered}\par\medskip
+  Hours after the visit, from another screen.\par\bigskip
+  {\color{av}\textbf{Our answer}}\par
+  A recorded line can never change.
+\end{column}
+\begin{column}{.47\textwidth}
+  {\Large\bfseries\color{ko}An invoice without a verdict}\par\medskip
+  A power cut stopped the closing halfway.\par\bigskip
+  {\color{av}\textbf{Our answer}}\par
+  Closing writes everything, or nothing.
+\end{column}
+\end{columns}
+\vfill
+{\color{soft}40 to 70 vehicles a day \quad·\quad 2 lanes \quad·\quad 6 inspectors \quad·\quad 5 workstations}
+\note{\timing{A}{0:45}
+The centre works today with a shared spreadsheet and a binder.
+
+Two things went wrong. A measurement was changed after the visit. And a power cut left an invoice for an inspection that had no verdict. The centre was penalised.
+
+So we have two promises to keep. What is recorded does not change. And closing an inspection is all or nothing.
+
+Keep these two in mind: they explain most of our choices.}
+\end{frame}
+
+% ------------------------------------------------------------------ 3
+\begin{frame}{Three people use the system; the device only answers}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \draw[av,rounded corners=3pt](1.35,-2.85)rectangle(11.75,3.15);
+  \node[font=\small\bfseries,text=av,anchor=north west]at(1.4,3.12){AUTO-VISA};
+  \pic at(0,2.25){stick};\node[font=\small]at(0,1.65){Receptionist};
+  \pic at(0,.15){stick};\node[font=\small]at(0,-.45){Inspector};
+  \pic at(0,-1.95){stick};\node[font=\small]at(0,-2.55){Manager};
+  \node[uc](open)at(3.1,2.1){Open an\\inspection};
+  \node[uc](search)at(7,2.1){Search for\\a vehicle};
+  \node[uc](close)at(3.1,.65){Close an\\inspection};
+  \node[uc](verd)at(7,.65){Compute\\the verdict};
+  \node[uc](reg)at(10.1,.65){Register\\a vehicle};
+  \node[uc](read)at(3.1,-.8){Take a\\reading};
+  \node[uc](reop)at(3.1,-2.15){Reopen for\\a retest};
+  \pic at(12.75,-.8){stick};\node[font=\small,align=center,anchor=north]at(12.75,-1.2){{\footnotesize «secondary»}\\Measuring\\device};
+  \draw(.4,2.25)--(open);\draw(.4,.25)--(close);\draw(.4,.05)--(read);\draw(.4,-1.95)--(reop);
+  \draw(read)--(12.4,-.8);
+  \draw[dep](open)--node[above,font=\footnotesize]{«include»}(search);
+  \draw[dep](close)--node[above,font=\footnotesize]{«include»}(verd);
+  \draw[dep](reg)--(search);\node[font=\footnotesize,align=left,anchor=west]at(8.75,1.95){«extend»\\[-.5mm][unknown vehicle]};
+\end{tikzpicture}
+\note{\timing{A}{1:00}
+This is a short version of our use-case diagram.
+
+Three people use the system. The receptionist opens inspections. The inspector takes readings and closes. The manager reopens for a retest.
+
+The measuring device is also an actor, because it is outside the system. But it is a secondary actor: it only answers, it never starts anything.
+
+\emph{Include} means always: closing always computes the verdict. \emph{Extend} means only under a condition: we register a vehicle only if the search finds nothing.
+
+The arrow goes to the use case we depend on.}
+\end{frame}
+
+% ------------------------------------------------------------------ 4
+\begin{frame}{A line dies with its report; the device lives on}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[cls](i)at(0,2.3){Inspection};
+  \node[cls](r)at(5,2.3){Report};
+  \node[cls](l)at(10,2.3){ReportLine};
+  \node[cls](p)at(0,-.4){Inspector};
+  \node[cls](d)at(10,-.4){Device};
+  \node[cls,draw=hot](c)at(5,-1.75){Certification\\{\normalfont\footnotesize obtainedOn, expiresOn}};
+  \draw[comp](i)--node[mul,pos=.13,above]{1}node[mul,pos=.84,above]{1..2}(r);
+  \draw[comp](r)--node[mul,pos=.13,above]{1}node[mul,pos=.84,above]{0..*}(l);
+  \draw[assoc](i)--node[mul,pos=.12,left]{0..*}node[mul,pos=.85,left]{1}(p);
+  \draw[assoc](l)--node[mul,pos=.12,right]{0..*}node[mul,pos=.85,right]{0..1}(d);
+  \draw(p)--node[mul,pos=.07,above]{0..*}node[mul,pos=.93,above]{0..*}(d);
+  \draw[dashed,hot](5,-.4)--(c);
+  \node[lab,text=av]at(5,3.25){\textbf{Composition}: the part cannot exist alone};
+  \node[lab,text=av]at(6.9,1){\textbf{Association}: the device\\serves other inspections};
+  \node[lab,text=hot,anchor=west]at(6.85,-1.75){\textbf{Association class}:\\the dates belong to the pair};
+\end{tikzpicture}
+\note{\timing{A}{1:30}
+This is the heart of the model.
+
+An inspection has one report, or two if there is a retest. A report has one line per point checked. These are compositions. We asked two questions. If the whole is destroyed, is the part destroyed? Does the part belong to only one whole? Two yeses: composition.
+
+The device is different. It serves one inspection in the morning and another in the afternoon. If we delete an inspection, the smoke meter must stay. So it is a simple association. It is zero or one, because a visual check uses no device.
+
+Certification has two dates. They do not describe the inspector, or the device, but the pair. That is why it is an association class.}
+\end{frame}
+
+% ------------------------------------------------------------------ 5
+\begin{frame}{Each vehicle category brings its own verdict rule}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,cls/.append style={inner xsep=2.5pt,minimum width=23mm}]
+  \node[abs,font=\bfseries\itshape](v)at(2.6,2.4){Vehicle};
+  \node[cls](lv)at(0,.3){LightVehicle};
+  \node[cls](hv)at(2.6,.3){HeavyVehicle};
+  \node[new](m)at(5.2,.3){Motorcycle};
+  \node[abs,font=\bfseries\itshape](r)at(9.9,2.4){\stereo{interface}\\VerdictRule};
+  \node[cls](t)at(8.1,.3){ThresholdRule};
+  \node[cls](h)at(11.45,.3){HeavyVehicleRule};
+  \coordinate(b)at(2.6,1.35);
+  \draw[inh](b)--(v);\draw(lv)|-(b);\draw(hv)|-(b);\draw[dashed,hot](m)|-(b);
+  \draw[assoc](v)--node[font=\footnotesize,pos=.1,above]{0..*}node[font=\footnotesize,pos=.92,above]{1}(r);
+  \coordinate(b2)at(9.9,1.35);
+  \draw[real](b2)--(r);\draw[dashed](t)|-(b2);\draw[dashed](h)|-(b2);
+\end{tikzpicture}
+\par\medskip
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.31\textwidth}\small\textbf{Light vehicle}\par 3 minor defects: still \textcolor{ok}{\textbf{pass}}\end{column}
+\begin{column}{.31\textwidth}\small\textbf{Heavy vehicle}\par 1 braking defect: \textcolor{ko}{\textbf{fail}}, immobilised\end{column}
+\begin{column}{.33\textwidth}\small\textbf{\color{hot}A new approval}\par one class and one declaration line; no existing file changes\end{column}
+\end{columns}
+\note{\timing{A}{1:00}
+The rules change with the category. A light vehicle with three minor defects still passes. A heavy vehicle with one braking defect fails, and it is immobilised at once.
+
+But there is only one closing screen. So the vehicle supplies its rule, and the screen never asks what category it is. This is the Strategy pattern.
+
+The client also wants to add categories without touching delivered code. We tested it with a motorcycle: one new class, one declaration line, and no existing file changed. It then appears by itself in the form.
+
+(Hand over to speaker B.)}
+\end{frame}
+
+% ------------------------------------------------------------------ 6
+\begin{frame}{Two suppliers, two protocols, one interface}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[cls](s)at(0,1.9){InspectionService};
+  \node[draw=av,fill=avl,rounded corners=2pt,align=center,font=\bfseries\itshape,minimum width=42mm](m)at(6.2,1.9)
+    {\stereo{interface}\\[-1mm]MeasuringDevice\\[-.5mm]{\normalfont\footnotesize\ttfamily runMeasurement(monitor)}\\[-1.5mm]{\normalfont\footnotesize\ttfamily readValue()}\\[-1.5mm]{\normalfont\footnotesize\ttfamily isCalibrated()}};
+  \node[cls](a)at(1.7,-1){BrakeTesterAdapter};
+  \node[cls](b)at(6.2,-1){SmokeMeterAdapter};
+  \node[new,minimum width=36mm](c)at(10.7,-1){Third device};
+  \node[lab](x)at(1.7,-2.25){speaks in \textbf{text frames}\\START, STAT, STOP};
+  \node[lab](y)at(6.2,-2.25){speaks in\\\textbf{numbered registers}};
+  \node[lab,text=hot](z)at(10.7,-2.25){a new adapter,\\nothing else to change};
+  \draw[dep](s)--(m);
+  \coordinate(q)at(6.2,-.05);
+  \draw[real](q)--(m);\draw[dashed](a)|-(q);\draw[dashed](b)--(q);\draw[dashed,hot](c)|-(q);
+\end{tikzpicture}
+\note{\timing{B}{0:45}
+The centre has two devices from two suppliers. The brake tester talks in text messages. The smoke meter works with numbered registers.
+
+They have only three things in common: start a measurement, read the value, and say if they are calibrated. So we used an interface, not a parent class.
+
+Each adapter translates one protocol. This is the Adapter pattern. The third device, next year, will be one more adapter.
+
+The devices are simulated here, but each one really has its own protocol.}
+\end{frame}
+
+% ------------------------------------------------------------------ 7
+\begin{frame}{The state decides what is allowed}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \fill[avd](-1.35,0)circle(.14);
+  \node[st,draw=hot,line width=1.4pt](o)at(.6,0){Open};
+  \node[st,draw=hot,line width=1.4pt](e)at(4.3,0){In progress};
+  \node[diamond,draw=hot,fill=white,line width=1.4pt,minimum size=6mm,inner sep=0pt](c)at(7.2,0){};
+  \node[st,draw=ok,line width=1.4pt](p)at(10.6,0){Passed};
+  \node[st](f)at(10.6,-1.7){Failed};
+  \node[st](w)at(7.2,2.1){Awaiting retest};
+  \node[st](k)at(11.9,2.1){Lapsed};
+  \node[st,draw=soft](n)at(.6,-1.9){Cancelled};
+  \node[st,draw=soft](a)at(4.3,-1.9){Abandoned};
+  \begin{scope}[hot,line width=1.6pt,->]
+    \draw(-1.2,0)--(o);
+    \draw(o)--node[ev,above=1pt,text=hot]{record(...)}(e);
+    \draw(e)--node[ev,above=1pt,text=hot]{close(...)}(c);
+    \draw(c)--node[ev,above=1pt,text=hot]{[PASS]}(p);
+  \end{scope}
+  \draw[->](c)|-node[ev,pos=.75,above]{[FAIL]}(f);
+  \draw[->](c)--node[ev,right]{[RETEST]}(w);
+  \draw[->](w)--node[ev,above]{after(60 days)}(k);
+  \draw[->](w.west)-|node[ev,pos=.25,above]{reopen(...)}(e.north);
+  \draw[->](o)--node[ev,right]{cancel(reason)}(n);
+  \draw[->](e)--node[ev,right]{abandon(reason)}(a);
+\end{tikzpicture}
+\par\vspace{2mm}
+{\small Any other operation is \textcolor{ko}{\textbf{refused and logged}}.}
+\note{\timing{B}{1:00}
+This is the life of one inspection. In orange, the normal path: open, in progress, passed.
+
+The first recorded point moves it to in progress. Before that, we can cancel. After that, we can only abandon, with a reason.
+
+Closing computes the verdict, then the diamond follows it: pass, fail or retest. We need a choice point, because the result is only known after the calculation.
+
+A retest can be reopened once, within sixty days. After that it has lapsed.
+
+Each state in the code lists the operations it allows. Everything else is refused and written to the event log. You will see that live.}
+\end{frame}
+
+% ------------------------------------------------------------------ 8
+\begin{frame}{Closing: five writes, or none}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{.63\textwidth}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach\x/\n/\t in{0/A/{:LaneScreen},2.6/S/{:InspectionService},5.15/I/{i :Inspection},7.15/D/{DAOs}}{
+    \node[cls,minimum width=13mm,minimum height=7mm,inner xsep=2pt,font=\footnotesize\bfseries](\n)at(\x,3){\t};
+    \draw[dashed,soft](\x,2.62)--(\x,-3);}
+  \draw[-{Triangle[length=6pt]}](0,2.1)--node[above,font=\footnotesize]{close(number)}(2.6,2.1);
+  \draw[-{Triangle[length=6pt]}](2.6,1.6)--node[above,font=\footnotesize,fill=white,inner sep=1pt]{close(...)}(5.15,1.6);
+  \draw[dashed,assoc](5.15,1.05)--node[above,font=\footnotesize]{invoice}(2.6,1.05);
+  \draw[hot,line width=1.2pt](2.1,.75)rectangle(7.6,-2.45);
+  \node[fill=hot,text=white,font=\footnotesize\bfseries,anchor=north west,inner sep=2.5pt]at(2.1,.75){critical};
+  \foreach\y/\t in{.05/saveVerdict(report),-.5/update(inspection),-1.05/update(vehicle),-1.6/incrementCount(inspector),-2.15/insert(invoice)}
+    \draw[-{Triangle[length=6pt]}](2.6,\y)--node[above=1pt,font=\footnotesize,fill=white,inner sep=.5pt]{\t}(7.15,\y);
+  \draw[dashed,assoc](2.6,-2.85)--node[above,font=\footnotesize]{i}(0,-2.85);
+\end{tikzpicture}
+\end{column}
+\begin{column}{.32\textwidth}
+{\color{ok}\textbf{All succeed}}\par COMMIT: verdict, validity, counter and invoice agree.\par\bigskip
+{\color{ko}\textbf{One fails}}\par ROLLBACK: no trace. Even the invoice number is given back.
+\end{column}
+\end{columns}
+\note{\timing{B}{1:15}
+This is our answer to the power cut.
+
+First the object computes everything: the verdict, the new validity date, the invoice. Nothing is written yet.
+
+Then come five writes: the verdict, the state, the vehicle, the inspector's counter and the invoice. They are in one transaction.
+
+If they all succeed, we commit. If one fails, or if the power goes, the database cancels everything. Even the invoice number is given back, so there is no gap in the numbering.
+
+The failure is still logged, because the log uses another connection.}
+\end{frame}
+
+% ------------------------------------------------------------------ 9
+\begin{frame}{The tables follow the model, except where we can justify it}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}p{.25\textwidth}@{\hspace{.03\textwidth}}>{\raggedright\arraybackslash}p{.7\textwidth}@{}}
+  \textbf{\color{av}In the model} & \textbf{\color{av}In the database}\\\hline
+  Class & Table\\
+  Composition & The part's key contains the owner's key; deletion cascades\\
+  Association class & Table whose key is the pair: inspector and device\\
+\end{tabular}
+\vfill
+{\color{hot}\textbf{One difference: a single \texttt{vehicle} table for all categories}}\par
+The subclasses add behaviour, not columns. A new category needs no schema change.
+\note{\timing{B}{0:30}
+The tables come from the model. A composition becomes a key that includes the owner's key, with delete cascade. Certification becomes a table whose key is the pair.
+
+There are differences, and each one is justified in the report. The main one: a single vehicle table, because the subclasses add behaviour, not data. So a new category does not change the database.
+
+Now the application.}
+\end{frame}
+
+% ------------------------------------------------------------------ 10
+\begin{frame}{Live demo: one visit, then we try to break it}
+\renewcommand{\arraystretch}{1.9}
+\begin{tabular}{@{}>{\color{hot}\bfseries}l@{\hspace{5mm}}l@{\hspace{7mm}}l@{}}
+  1 & \textbf{A normal visit} & search, register, open, check points\\
+  2 & \textbf{The longest operation} & the window stays usable, and we can interrupt\\
+  3 & \textbf{One write fails} & nothing is left in the database\\
+  4 & \textbf{The server stops} & clear message, and work resumes afterwards\\
+  5 & \textbf{A forbidden operation} & refused, and visible in the event log\\
+\end{tabular}
+\note{\small\timing{B}{7:30 for the whole demo}
+\textbf{Before you start.} Reload the database. As \texttt{yassine}, record \emph{every} point of inspection 40, opacity included, and do not close it. Leave two windows open (\texttt{yassine}, \texttt{hajar}) and a \texttt{cmd} window in the project folder. Open a third window for \texttt{salma}.
+
+\textbf{1. Normal visit (1:30).} As \texttt{salma}: search 99999-Z-9, unknown, register it, open the inspection for Yassine. As \texttt{yassine}: record two points with keys 1 and 2.
+\emph{``No category is asked on this screen: the points come from the vehicle.''}
+
+\textbf{2. Longest operation (1:30).} As \texttt{hajar}, inspection 41, \emph{Air brakes}, start the reading. Sort the list while it runs. Then interrupt.
+\emph{``The reading runs in the background. Interrupted: nothing is recorded.''}
+
+(Hand over to speaker A.)}
+\end{frame}
+\note{\small\timing{A}{demo, continued}
+\textbf{3. One write fails (2:00).} As \texttt{yassine}, inspection 40, already filled in. Run \texttt{check.sql}, \texttt{invoice-failure.sql}, close: refused. Run \texttt{check.sql}: same values. Run \texttt{end-failure.sql}, close: accepted.
+\emph{``The invoice is the last write. The four others were cancelled with it.''}
+
+\textbf{4. Server stops (1:30).} As \texttt{hajar}, inspection 41, choose a visual point. Stop MySQL, press 1: failure message. Start MySQL, enter it again: accepted.
+\emph{``The application did not close, and nothing is half written.''}
+
+\textbf{5. Forbidden operation (1:00).} As \texttt{yassine}, close inspection 40 again: refused. Then sign out of \textbf{Hajar's window} and sign in there as \texttt{manager}: this sends the waiting failure to the log. \emph{Event log}: a broken rule and a failure are shown differently.
+
+\textbf{If something breaks:} do not debug. Go to the screenshots in the backup slides.}
+
+
+% ------------------------------------------------------------------ 11
+\begin{frame}{What it solves, and what is left to do}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.47\textwidth}
+{\large\bfseries\color{ok}Solved}\par\medskip
+A recorded measurement cannot change\par\smallskip
+A closing never stays half done\par\smallskip
+New categories and devices are added without changing existing code
+\end{column}
+\begin{column}{.47\textwidth}
+{\large\bfseries\color{hot}Left to do}\par\medskip
+Real drivers: our two devices are simulated\par\smallskip
+Reserve a device: two workstations can start the same one\par\smallskip
+Archiving after five years
+\end{column}
+\end{columns}
+\vfill
+\centering{\Large\bfseries\color{av}Thank you. We are ready for your questions.}
+\vfill
+\note{\timing{A}{0:30}
+The two incidents cannot happen again: a recorded value does not change, and a closing is complete or does not exist.
+
+We also know the limits. The devices are simulated, two workstations can start the same device, and archiving is still manual.
+
+What we learned: when each rule is in the right class, the screens have nothing left to decide.
+
+Thank you. We are ready for your questions.}
+\end{frame}
+
+\appendix
+% ------------------------------------------------------------------ backup
+\begin{frame}[standout]
+Backup slides
+\end{frame}
+\note{Only for questions, or if the live demo fails.
+
+Full diagrams: use cases, six class views, two sequences, states. Then the architecture and the screenshots.}
+\full{Use cases}{use-cases}
+\full{Classes 1: the inspection}{classes-1-inspection}
+\full{Classes 2: vehicles and rules}{classes-2-vehicle}
+\full{Classes 3: people and devices}{classes-3-resources}
+\full{Classes 4: screens and services}{classes-4-services}
+\full{Classes 5: persistence}{classes-5-persistence}
+\full{Classes 6: documents}{classes-6-documents}
+\cut{Nominal sequence (1/2): search and opening}{sequence-1-visit}{.97\paperwidth}{3020bp}{150bp}{2010bp}
+\cut{Nominal sequence (2/2): checking and closing}{sequence-1-visit}{.62\paperwidth}{3020bp}{1158bp}{0bp}
+\cut{Closing (1/2): computing}{sequence-2-closing}{.97\paperwidth}{2524bp}{150bp}{1440bp}
+\cut{Closing (2/2): writing, then commit or rollback}{sequence-2-closing}{.84\paperwidth}{2524bp}{1225bp}{0bp}
+\full{States of the inspection}{states}
+\full{Architecture}{components}
+\full{Reception}{screen-reception.png}
+\full{Inspection lane: reading in progress}{screen-lane.png}
+\full{Centre manager: event log}{screen-event-log.png}
+\full{Centre manager: monthly statement}{screen-statistics.png}
+\end{document}

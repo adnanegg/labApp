@@ -57,6 +57,7 @@ The demo dates are computed on the day of loading: **reload the database on the 
 | `sql` | Schemas, data, demo scripts |
 | `uml` | Diagrams (PlantUML sources and images) |
 | `report` | Project report: LaTeX source, figures and PDF |
+| `presentation` | Defence slides and speaker notes: LaTeX source and PDFs |
 
 The PDFs produced go to `documents`, the local log to `log`.
 
@@ -73,3 +74,7 @@ latexmk -pdf AUTO-VISA-Report.tex
 ```
 
 Without LaTeX installed, upload the `report` folder to Overleaf and compile with pdfLaTeX. The diagrams in `report/figures` are PDF exports of those in `uml`: a changed diagram must be exported again.
+
+## Slides
+
+From the `presentation` folder: `latexmk -pdf AUTO-VISA-Slides.tex` for the slides, `latexmk -pdf AUTO-VISA-Notes.tex` for the speaker notes. They use the figures of `report/figures`, so keep both folders side by side.

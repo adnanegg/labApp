@@ -6,19 +6,25 @@ Rehearse at least once on the computer you will use on the day. Reload the datab
 
 ## Suggested plan
 
-| Minutes | What |
-|---|---|
-| 0–2 | The need: the two incidents (altered measurement, invoice without a verdict) |
-| 2–7 | Model: inspection, report, lines; vehicle and rule; adapters |
-| 7–9 | Closing sequence, five writes |
-| 9–17 | Application and the four demos |
-| 17–20 | Model/schema differences, limits, conclusion |
+The slides are in `presentation/`; `AUTO-VISA-Notes.pdf` holds what to say on each one.
+
+| Minutes | Slides | What | Speaker |
+|---|---|---|---|
+| 0–1 | 1–2 | The need: the two incidents | A |
+| 1–4:30 | 3–5 | Use cases, inspection and report, categories and rules | A |
+| 4:30–8 | 6–9 | Devices, states, closing, tables | B |
+| 8–11 | 10, live | Normal visit, longest processing | B |
+| 11–15:30 | live | One write fails, server stopped, forbidden operation | A |
+| 15:30–16 | 11 | Limits, conclusion | A |
+| 16–20 | backup if needed | Questions | both |
 
 ## The four demos
 
+In the presentation, the order is 3, 2, 1, 4, after a normal visit.
+
 Keep a `cmd` window open in the project folder, with the README's `M` variable set.
 
-**1. Stopping the server.** Signed in as `hajar`, inspection 41, choose a point. Stop MySQL (XAMPP: *Stop*). Press `1`: "Failure" banner, red indicator, the screen stays open. Restart MySQL and enter the finding again: it goes through. The failure then appears in the manager's event log.
+**1. Stopping the server.** Signed in as `hajar`, inspection 41, choose a point. Stop MySQL (XAMPP: *Stop*). Press `1`: "Failure" banner, red indicator, the screen stays open. Restart MySQL and enter the finding again: it goes through. The failure waits in that window and leaves with its next log entry: sign out there and sign in as `manager`, and it appears in the event log.
 
 **2. One write fails.** Beforehand, as `yassine`: record every point of inspection 40 (opacity with the device, 4 s), without closing.
 ```
